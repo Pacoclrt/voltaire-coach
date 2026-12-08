@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Voltaire Coach",
+  "version": "1.1.0",
+  "description": "Un indice quand tu bloques, la réponse expliquée quand tu sèches : aide aux exercices Projet Voltaire.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://text.pollinations.ai/*",
+    "https://api.groq.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{
+    "matches": ["https://*.projet-voltaire.fr/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }],
+  "action": { "default_popup": "popup.html", "default_title": "Voltaire Coach" },
+  "icons": { "128": "icon128.png" }
+}

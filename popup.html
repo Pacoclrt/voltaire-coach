@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+  body { width: 300px; margin: 0; padding: 14px; font: 13px system-ui, sans-serif; color: #1e293b; }
+  h1 { font-size: 15px; margin: 0 0 8px; }
+  label { display: block; margin-top: 10px; font-weight: 600; }
+  select, input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; }
+  small { color: #64748b; display: block; margin-top: 3px; }
+  button { margin-top: 12px; width: 100%; padding: 8px; border: none; border-radius: 8px; background: #facc15; font-weight: 700; cursor: pointer; }
+  .ok { color: #15803d; text-align: center; margin-top: 6px; min-height: 16px; }
+</style></head>
+<body>
+  <h1>💡 Voltaire Coach</h1>
+  <small>Sur un exercice, clique sur la bulle 💡 en bas à droite (ou Alt+H).</small>
+  <label>Fournisseur d'IA
+    <select id="provider">
+      <option value="pollinations">Pollinations (gratuit, sans clé)</option>
+      <option value="groq">Groq (clé gratuite)</option>
+      <option value="gemini">Gemini (clé gratuite)</option>
+    </select>
+  </label>
+  <label>Clé Groq (facultatif)
+    <input id="groqKey" type="password" placeholder="gsk_…">
+    <small>console.groq.com → API Keys</small>
+  </label>
+  <label>Clé Gemini (facultatif)
+    <input id="geminiKey" type="password" placeholder="AIza…">
+    <small>aistudio.google.com → Get API key</small>
+  </label>
+  <small>Si le fournisseur choisi échoue, les autres servent de secours.</small>
+  <button id="save">Enregistrer</button>
+  <div class="ok" id="ok"></div>
+  <script src="popup.js"></script>
+</body></html>
