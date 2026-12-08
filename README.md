@@ -14,7 +14,7 @@
 À chaque nouvelle question, elle lit la consigne et la phrase, et demande **en arrière-plan** la réponse à l'IA. Quand tu cliques sur **✅ Réponse**, elle s'affiche **instantanément**, avec **la règle de grammaire** et une astuce pour la retenir. Si tu ne cliques pas, rien ne s'affiche.
 
 <p align="center">
-  <img src="docs/panel.svg" alt="Aperçu du menu" width="380"></p>
+  <img src="docs/panel.svg" alt="Aperçu du menu" width="380">
 </p>
 
 ---
