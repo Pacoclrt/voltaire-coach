@@ -9,9 +9,9 @@
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e">
 </p>
 
-**Voltaire Coach** est une extension Chrome qui ajoute un bouton **Réponse** aux exercices **Projet Voltaire**.
+**Voltaire Coach** est une extension Chrome qui affiche, à côté de chaque exercice **Projet Voltaire**, la consigne, le texte extrait et **la réponse en vert avec une explication rapide** (« Pourquoi : … »).
 
-À chaque nouvelle question, elle lit la consigne et la phrase, et demande **en arrière-plan** la réponse à l'IA. Quand tu cliques sur **✅ Réponse**, elle s'affiche **instantanément**, avec **la règle de grammaire** et une astuce pour la retenir. Si tu ne cliques pas, rien ne s'affiche.
+À chaque nouvelle question, elle lit la consigne et la phrase, interroge l'IA en arrière-plan et affiche la réponse dès qu'elle est prête.
 
 <p align="center">
   <img src="docs/panel.svg" alt="Aperçu du menu" width="380">
@@ -23,10 +23,10 @@
 
 | | |
 |---|---|
-| 🎯 **Un seul bouton** | *Réponse*, affichée instantanément. |
-| ⚡ **Préchargement** | À chaque question : 1) consigne, 2) phrase, 3) requête IA en arrière-plan. Le bouton affiche ⚡ quand la réponse est prête. |
+| 🎯 **Simple** | Consigne, texte extrait, puis la réponse en vert et pourquoi. Rien d'autre. |
+| ⚡ **Automatique** | À chaque question : 1) consigne, 2) texte, 3) requête IA. La réponse s'affiche toute seule. |
 | 🧠 **Adapté à chaque exercice** | Le type est détecté automatiquement et la réponse est formulée en conséquence. |
-| 📖 **Toujours la règle** | Chaque réponse explique la règle de grammaire et donne un moyen mnémotechnique. |
+| 📖 **Toujours le pourquoi** | Chaque réponse est suivie de la règle en une ou deux phrases. |
 | 🔄 **Remise à zéro automatique** | La réponse est masquée dès que la question suivante s'affiche. |
 | 🟢 **Statut d'un coup d'œil** | La bulle tourne pendant l'analyse, puis affiche un point vert quand la réponse est prête. |
 | 💾 **Cache des réponses** | Les questions déjà vues (Voltaire en repose souvent) reviennent instantanément, même après un rechargement, sans consommer de quota. |
@@ -34,13 +34,14 @@
 | 🌗 **Thème clair / sombre** | Suit le thème de ton système. |
 | ⚡ **Instantané** | ~1 s avec une clé Groq gratuite, trois modèles en cascade pour ne jamais être bloqué. |
 | 🛡️ **N'abîme pas le site** | Interface isolée dans un Shadow DOM, aucune modification de la page. |
-| ⌨️ **Raccourcis** | `Alt + R` affiche la réponse, `Alt + H` ouvre ou ferme le menu, `Échap` le ferme. |
+| 🔑 **Clé dans le menu** | Champ de clé Groq toujours visible en bas du menu, avec le lien pour en obtenir une. |
+| ⌨️ **Raccourcis** | `Alt + H` ouvre ou ferme le menu, `Échap` le ferme. |
 
 ### Types d'exercices pris en charge
 
 | Type | Ce que fait la réponse |
 |---|---|
-| **Trouver la faute** | 👉 *Clique sur « mot »* (avec la correction), ou 👉 *Clique sur « Il n'y a pas de faute »*. |
+| **Trouver la faute** | 👉 *Clique sur « mot »* (avec la correction), ou 👉 *Clique sur « Il n'y a pas de faute »*, puis *Pourquoi*. |
 | **Cliquer / Déposer** | Le classement complet, catégorie par catégorie. |
 | **Trouver le nom / les mots** | La liste des mots à cliquer, dans l'ordre de la phrase. |
 | **Compléter** | La bonne forme à écrire ou choisir. |
@@ -61,17 +62,15 @@
 ## 🕹️ Utilisation
 
 1. Ouvre la bulle 💡 une fois (ou `Alt + H`) : elle reste ouverte d'une question et d'une page à l'autre.
-2. Le point vert sur la bulle et le statut **Prête** indiquent que la réponse est chargée.
-3. **✅ Afficher la réponse** (ou `Alt + R`) : l'action à faire en gros (« 👉 Clique sur… »), puis la règle et l'astuce.
-
-Clique sur la phrase dans l'encadré gris pour voir tout le texte extrait de la page.
+2. Colle ta clé Groq dans le champ **🔑 Clé API Groq** en bas du menu (lien *Obtenir une clé gratuite* juste au-dessus).
+3. À chaque question : la consigne et le texte extrait s'affichent, puis la réponse en vert avec son *Pourquoi*.
 
 ## ⚡ Clé Groq (recommandé)
 
 Avec une clé **Groq** gratuite, les réponses arrivent en ~1 seconde.
 
 1. Crée une clé sur [console.groq.com/keys](https://console.groq.com/keys).
-2. Colle-la directement dans la bulle 💡 (encadré bleu) **ou** dans le menu de l'extension (clic sur son icône → *Tester la clé*).
+2. Colle-la dans le champ **🔑 Clé API Groq** en bas du menu de la bulle 💡, **ou** dans le popup de l'extension (clic sur son icône → *Tester la clé*).
 
 La clé est stockée uniquement dans ton Chrome (`chrome.storage.sync`) et n'est envoyée qu'à Groq. **Elle n'est jamais écrite dans le code** : chacun utilise la sienne.
 
@@ -116,7 +115,7 @@ flowchart LR
   D -->|sans clé| E[Pollinations]
   D -->|clé| G[Gemini]
   E & F & G -->|réponse en cache| B
-  B -->|clic ✅ Réponse| H[Affichage instantané]
+  B --> H[Réponse verte + pourquoi]
 ```
 
 ### Comment l'exercice est lu

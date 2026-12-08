@@ -1,25 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="420" height="380" viewBox="0 0 420 380" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
-  <rect x="10" y="10" width="400" height="360" rx="16" fill="#fff" stroke="#e5e7eb"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="372" viewBox="0 0 420 372" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <rect x="10" y="10" width="400" height="352" rx="16" fill="#fff" stroke="#e5e7eb"/>
   <text x="28" y="42" fill="#0f172a" font-size="15" font-weight="700">💡 Voltaire Coach</text>
   <rect x="288" y="26" width="64" height="22" rx="11" fill="#f6f7f9"/>
   <circle cx="300" cy="37" r="3.5" fill="#16a34a"/>
   <text x="308" y="41.5" fill="#16a34a" font-size="12" font-weight="600">Prête</text>
   <text x="382" y="42" fill="#64748b" font-size="14">✕</text>
   <line x1="10" y1="58" x2="410" y2="58" stroke="#e5e7eb"/>
-  <rect x="24" y="70" width="372" height="76" rx="12" fill="#f6f7f9"/>
+  <rect x="24" y="70" width="372" height="100" rx="12" fill="#f6f7f9"/>
   <text x="36" y="90" fill="#64748b" font-size="11" font-weight="700">TROUVER LA FAUTE</text>
   <text x="36" y="110" fill="#0f172a" font-size="13.5" font-weight="650">Cliquez sur la faute ou sur « Il n'y a pas de faute »</text>
-  <text x="36" y="132" fill="#64748b" font-size="13">Les lettres que j'ai envoyé sont arrivées.</text>
-  <rect x="24" y="156" width="372" height="172" rx="12" fill="#f0fdf4" stroke="#bbf7d0"/>
-  <path d="M24 168a12 12 0 0 1 12-12h348a12 12 0 0 1 12 12v32H24z" fill="#ecfdf5"/>
-  <text x="36" y="183" fill="#0f172a" font-size="14.5" font-weight="700">👉 Clique sur « envoyé » (→ envoyées)</text>
-  <line x1="24" y1="200" x2="396" y2="200" stroke="#bbf7d0"/>
-  <text x="36" y="224" fill="#0f172a" font-size="13">Avec l'auxiliaire <tspan font-weight="700">avoir</tspan>, le participe passé s'accorde</text>
-  <text x="36" y="242" fill="#0f172a" font-size="13">avec le COD s'il est placé <tspan font-weight="700">avant</tspan> le verbe.</text>
-  <text x="40" y="266" fill="#0f172a" font-size="13">•  <tspan font-style="italic">que</tspan> reprend <tspan font-style="italic">les lettres</tspan> : féminin pluriel.</text>
-  <rect x="36" y="282" width="348" height="32" rx="8" fill="#fff"/>
-  <text x="46" y="303" fill="#0f172a" font-size="12.5">💡 <tspan font-weight="700">Astuce</tspan> : avoir + COD devant = on accorde.</text>
-  <line x1="10" y1="340" x2="410" y2="340" stroke="#e5e7eb"/>
-  <text x="28" y="359" fill="#64748b" font-size="11.5">Alt+R réponse</text>
-  <text x="392" y="359" fill="#64748b" font-size="11.5" text-anchor="end">Alt+H menu</text>
+  <text x="36" y="134" fill="#64748b" font-size="11" font-weight="700">TEXTE EXTRAIT</text>
+  <text x="36" y="154" fill="#0f172a" font-size="13.5">Les lettres que j'ai envoyé sont arrivées.</text>
+  <rect x="24" y="180" width="372" height="98" rx="12" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <path d="M24 192a12 12 0 0 1 12-12h348a12 12 0 0 1 12 12v30H24z" fill="#ecfdf5"/>
+  <text x="36" y="206" fill="#0f172a" font-size="14.5" font-weight="700">👉 Clique sur « envoyé » (→ envoyées)</text>
+  <line x1="24" y1="222" x2="396" y2="222" stroke="#bbf7d0"/>
+  <text x="36" y="246" fill="#0f172a" font-size="13"><tspan fill="#16a34a" font-weight="700">Pourquoi :</tspan> avec avoir, le participe s'accorde</text>
+  <text x="36" y="265" fill="#0f172a" font-size="13">avec le COD placé avant (que = les lettres).</text>
+  <line x1="10" y1="292" x2="410" y2="292" stroke="#e5e7eb"/>
+  <text x="28" y="312" fill="#64748b" font-size="12">🔑 Clé API Groq</text>
+  <text x="392" y="312" fill="#2563eb" font-size="12" font-weight="600" text-anchor="end">Obtenir une clé gratuite ↗</text>
+  <rect x="28" y="320" width="316" height="30" rx="8" fill="#f6f7f9" stroke="#e5e7eb"/>
+  <text x="38" y="340" fill="#64748b" font-size="12">✓ Clé enregistrée (coller pour la changer)</text>
+  <rect x="350" y="320" width="42" height="30" rx="8" fill="#2563eb"/>
+  <text x="371" y="340" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle">OK</text>
 </svg>

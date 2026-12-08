@@ -13,25 +13,27 @@ const KIND = {
 **👉 Clique sur « MOT »** (faute → correction : **MOT_CORRIGÉ**)
 ou
 **👉 Clique sur « Il n'y a pas de faute »**
-Puis explique la règle de grammaire en 2-4 phrases, et termine par une astuce pour s'en souvenir.`
+Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
   },
   glisser: {
     desc: `Exercice « Cliquer / Déposer » : l'élève doit placer chaque étiquette dans la bonne catégorie (les catégories sont en général les dernières lignes du contenu).`,
-    answer: `Donne le classement complet sous forme de liste, une ligne par catégorie : **Catégorie** : étiquette 1, étiquette 2…
-Puis explique la règle en 2-4 phrases (justifie les cas pièges), et termine par une astuce pour s'en souvenir.`
+    answer: `Commence par **👉 Classement :** puis une ligne par catégorie sous forme de liste : - **Catégorie** : étiquette 1, étiquette 2…
+Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
   },
   trouver: {
     desc: `Exercice « Trouver / Cliquer sur les mots » : l'élève doit cliquer sur tous les mots de la phrase qui correspondent à la consigne (par ex. tous les noms).`,
     answer: `Commence par **👉 Mots à cliquer :** suivi de la liste des mots dans l'ordre de la phrase (ou « aucun »).
-Puis explique en 2-4 phrases comment on les reconnaît (et pourquoi les mots pièges n'en font pas partie), et termine par une astuce.`
+Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
   },
   completer: {
     desc: `Exercice à compléter : l'élève doit écrire ou choisir la bonne forme.`,
-    answer: `Donne la ou les bonnes formes en gras, puis explique la règle en 2-4 phrases et termine par une astuce.`
+    answer: `Commence par **👉 Réponse :** suivie de la ou des bonnes formes en gras.
+Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
   },
   autre: {
     desc: `Type d'exercice non reconnu : déduis-le de la consigne.`,
-    answer: `Donne la réponse complète en gras, puis explique la règle en 2-4 phrases et termine par une astuce.`
+    answer: `Commence par **👉 Réponse :** suivie de la réponse complète en gras.
+Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
   }
 };
 
@@ -152,7 +154,7 @@ async function ask(ex) {
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache2", CACHE_MAX = 400;
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 

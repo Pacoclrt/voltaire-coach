@@ -1,4 +1,4 @@
-// Voltaire Coach — content script : extrait chaque question, précharge la réponse, l'affiche au clic.
+// Voltaire Coach — content script : extrait chaque question et affiche la réponse expliquée dès qu'elle est prête.
 (() => {
   if (window.__voltaireCoach) return;
   window.__voltaireCoach = true;
@@ -125,17 +125,8 @@
     .q { background: var(--bg2); border-radius: 12px; padding: 10px 12px; }
     .pill { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--mut); }
     .consigne { font-weight: 650; margin-top: 2px; }
-    .phrase { margin-top: 6px; color: var(--mut); font-size: 13px; white-space: pre-wrap; max-height: 4.6em; overflow: hidden;
-      -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); cursor: pointer; }
-    .phrase.full { max-height: none; -webkit-mask-image: none; mask-image: none; }
-
-    .go { position: relative; width: 100%; padding: 12px; border-radius: 12px; border: none; cursor: pointer; font-weight: 750; font-size: 15px;
-      background: var(--ok); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px;
-      box-shadow: 0 6px 16px -6px rgba(22,163,74,.7); transition: transform .12s, filter .15s, opacity .15s; }
-    .go:hover { filter: brightness(1.07); } .go:active { transform: scale(.98); }
-    .go kbd { font: 600 11px ui-monospace, monospace; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.22); }
-    .go[hidden] { display: none; }
-    .go .spin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; animation: spin .7s linear infinite; }
+    .lbl { display: block; margin-top: 8px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--mut); }
+    .phrase { margin-top: 2px; font-size: 13.5px; white-space: pre-wrap; max-height: 9em; overflow: auto; }
 
     .ans { border-radius: 12px; overflow: hidden; border: 1px solid var(--ok-line); background: var(--ok-bg); animation: rise .25s cubic-bezier(.2,.8,.2,1); }
     .ans[hidden] { display: none; }
@@ -143,21 +134,24 @@
     .act:empty { display: none; }
     .exp { padding: 8px 12px 10px; }
     .exp p { margin: 4px 0; } .exp ul { margin: 4px 0; padding-left: 18px; }
-    .exp .tip { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--bg); font-size: 13px; }
+    .exp .why b:first-child { color: var(--ok); }
+    .wait { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 12px; background: var(--ok-bg);
+      border: 1px solid var(--ok-line); color: var(--ok); font-weight: 600; font-size: 13px; }
+    .wait[hidden] { display: none; }
+    .wait .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ok-line); border-top-color: var(--ok); animation: spin .7s linear infinite; }
 
     .err { color: var(--err); font-size: 13px; }
     .err[hidden], .key[hidden] { display: none; }
     .err button { margin-left: 6px; border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 7px; padding: 2px 8px; cursor: pointer; }
     .empty { color: var(--mut); text-align: center; padding: 18px 8px; }
-    .key { padding: 10px 12px; border-radius: 12px; background: var(--blue-bg); font-size: 12.5px; }
-    .key .row { display: flex; gap: 6px; margin-top: 7px; }
-    .key input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; }
-    .key button { padding: 7px 12px; border: none; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 700; cursor: pointer; }
-    .key a { color: var(--blue); }
-    .kmsg { display: block; margin-top: 4px; color: var(--mut); }
-    footer { padding: 7px 14px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--mut); display: flex; justify-content: space-between; }
-    footer kbd { font: 600 10.5px ui-monospace, monospace; padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; }
-
+    .key { padding: 9px 14px 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mut); }
+    .key .row { display: flex; gap: 6px; margin-top: 5px; }
+    .key input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); color: var(--fg); font: inherit; }
+    .key input:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+    .key button { padding: 6px 11px; border: none; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 700; cursor: pointer; }
+    .key a { color: var(--blue); text-decoration: none; font-weight: 600; } .key a:hover { text-decoration: underline; }
+    .key .top { display: flex; justify-content: space-between; gap: 8px; }
+    .kmsg.ok { color: var(--ok); } .kmsg.ko { color: var(--err); }
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes pulse { 50% { opacity: .3; } }
     @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
@@ -172,23 +166,22 @@
         <button class="icon x" title="Fermer (Échap)" aria-label="Fermer">✕</button>
       </header>
       <div class="scroll">
-        <div class="key" hidden>
-          ⚡ Colle ta clé <b>Groq</b> gratuite pour des réponses instantanées
-          (<a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>) :
-          <div class="row"><input type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false"><button>OK</button></div>
-          <span class="kmsg"></span>
-        </div>
         <div class="empty" hidden>Ouvre un exercice : la réponse se prépare toute seule.</div>
         <div class="q" hidden>
           <span class="pill"></span>
           <div class="consigne"></div>
-          <div class="phrase" title="Cliquer pour tout afficher"></div>
+          <span class="lbl">Texte extrait</span>
+          <div class="phrase"></div>
         </div>
-        <button class="go" hidden></button>
+        <div class="wait" hidden><span class="spin"></span> Analyse de la question…</div>
         <div class="ans" hidden><div class="act"></div><div class="exp"></div></div>
         <div class="err" hidden><span></span><button>Réessayer</button></div>
       </div>
-      <footer><span><kbd>Alt</kbd>+<kbd>R</kbd> réponse</span><span><kbd>Alt</kbd>+<kbd>H</kbd> menu</span></footer>
+      <div class="key">
+        <div class="top"><span>🔑 Clé API Groq <span class="kmsg"></span></span>
+          <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Obtenir une clé gratuite ↗</a></div>
+        <div class="row"><input type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false"><button>OK</button></div>
+      </div>
     </section>
   </div>`;
 
@@ -196,7 +189,7 @@
   const ui = {
     fab: $(".fab"), panel: $(".panel"), header: $("header"), chip: $(".chip"), key: $(".key"), keyInput: $(".key input"),
     keyBtn: $(".key button"), kmsg: $(".kmsg"), empty: $(".empty"), q: $(".q"), pill: $(".pill"), consigne: $(".consigne"),
-    phrase: $(".phrase"), go: $(".go"), ans: $(".ans"), act: $(".act"), exp: $(".exp"), err: $(".err"), errMsg: $(".err span"),
+    phrase: $(".phrase"), wait: $(".wait"), ans: $(".ans"), act: $(".act"), exp: $(".exp"), err: $(".err"), errMsg: $(".err span"),
     errBtn: $(".err button")
   };
 
@@ -217,7 +210,7 @@
   function formatAnswer(text) {
     const lines = esc(text).split("\n").map(l => l.trim());
     let action = "";
-    const i = lines.findIndex(l => /👉|^\*\*.*(clique|mots à cliquer|réponse)/i.test(l));
+    const i = lines.findIndex(l => /👉|^\*\*.*(clique|mots à cliquer|réponse|classement)/i.test(l));
     if (i >= 0 && i < 3) action = inline(lines.splice(i, 1)[0].replace(/^[-*]\s+/, ""));
     const html = [];
     let inList = false;
@@ -230,14 +223,15 @@
       if (inList) { html.push("</ul>"); inList = false; }
       if (!l) continue;
       const t = inline(l.replace(/^#+\s*/, ""));
-      html.push(/^(<b>)?\s*(astuce|moyen mnémotechnique|💡)/i.test(t) ? `<div class="tip">💡 ${t.replace(/^💡\s*/, "")}</div>` : `<p>${t}</p>`);
+      if (/^(<b>)?\s*(astuce|moyen mnémotechnique)/i.test(t)) continue; // pas d'astuce : réponse + pourquoi uniquement
+      html.push(/^(<b>)?\s*pourquoi/i.test(t) ? `<p class="why">${t}</p>` : `<p>${t}</p>`);
     }
     if (inList) html.push("</ul>");
     return { action, html: html.join("") };
   }
 
   // ---------- Préchargement ----------
-  // Nouvelle question → 1) consigne, 2) phrase, 3) requête IA en arrière-plan. Clic sur Réponse = affichage immédiat.
+  // Nouvelle question → 1) consigne, 2) texte, 3) requête IA en arrière-plan, puis affichage dès que prête.
   const cache = new Map(); // clé → { lines:Set, status, text, error }
   const lineSet = ex => new Set(ex.contenu.split("\n").map(l => l.trim()).filter(Boolean));
   const head = ex => `${ex.type}|${ex.consigne}`;
@@ -272,8 +266,7 @@
   }
 
   // ---------- État affiché ----------
-  let current = null;   // { ex, entry }
-  let shownFor = null;  // entrée dont la réponse est dépliée
+  let current = null;   // { ex }
   let hasKey = true;
 
   const STATUS = { idle: "En attente", loading: "Analyse…", ready: "Prête", error: "Erreur" };
@@ -288,41 +281,30 @@
     setText(ui.chip, STATUS[s]);
     if (!ui.panel.classList.contains("open")) return; // panneau fermé : seule la bulle est mise à jour
 
-    setHidden(ui.key, hasKey);
+    setAttr(ui.keyInput, "placeholder", hasKey ? "✓ Clé enregistrée (coller pour la changer)" : "gsk_…");
     const noEx = !ex?.consigne;
     setHidden(ui.empty, !noEx);
     setHidden(ui.q, noEx);
-    if (noEx) { [ui.go, ui.ans, ui.err].forEach(el => setHidden(el, true)); return; }
+    setHidden(ui.wait, noEx || s !== "loading");
+    setHidden(ui.ans, noEx || s !== "ready");
+    setHidden(ui.err, noEx || s !== "error");
+    if (noEx) return;
 
     setText(ui.pill, KIND_LABEL[ex.kind]);
     setText(ui.consigne, ex.consigne);
     setText(ui.phrase, ex.contenu || "—");
+    setText(ui.wait.lastChild, hasKey ? " Analyse de la question…" : " Analyse… (sans clé Groq, jusqu’à ~45 s)");
 
-    const shown = entry && shownFor === entry;
-    setHidden(ui.go, shown && entry.status === "ready");
-    const goHtml = shown && s === "loading"
-      ? `<span class="spin"></span> Presque prêt…`
-      : `✅ Afficher la réponse${s === "ready" ? " ⚡" : ""} <kbd>Alt+R</kbd>`;
-    if (ui.go.innerHTML !== goHtml) ui.go.innerHTML = goHtml;
-
-    const showAns = shown && s === "ready";
-    if (showAns && ui.ans.dataset.for !== entry.text) {
+    if (s === "ready" && ui.ans.dataset.for !== entry.text) {
       ui.ans.dataset.for = entry.text;
       ui.act.innerHTML = entry.fmt.action;
       ui.exp.innerHTML = entry.fmt.html;
     }
-    setHidden(ui.ans, !showAns);
-
-    setHidden(ui.err, !(shown && s === "error"));
-    if (shown && s === "error") setText(ui.errMsg, `⚠️ ${entry.error}`);
+    if (s === "error") setText(ui.errMsg, `⚠️ ${entry.error}`);
   }
 
-  function reveal() {
-    if (!current?.ex?.consigne) return;
-    const entry = prefetch(current.ex, true); // instantané si prêt, sinon lance ou relance la requête
-    shownFor = entry;
-    update();
-    requestAnimationFrame(() => ui.ans.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  function retry() {
+    if (current?.ex?.consigne) { prefetch(current.ex, true); update(); }
   }
 
   // ---------- Ouverture, position, raccourcis ----------
@@ -335,9 +317,7 @@
   }
   ui.fab.onclick = () => setOpen(!ui.panel.classList.contains("open"));
   $(".x").onclick = () => setOpen(false);
-  ui.go.onclick = reveal;
-  ui.errBtn.onclick = reveal;
-  ui.phrase.onclick = () => ui.phrase.classList.toggle("full");
+  ui.errBtn.onclick = retry;
 
   // Déplacement du panneau par son en-tête (position mémorisée).
   function place(pos) {
@@ -375,7 +355,6 @@
 
   document.addEventListener("keydown", e => {
     if (e.altKey && e.code === "KeyH") { e.preventDefault(); setOpen(!ui.panel.classList.contains("open")); }
-    else if (e.altKey && e.code === "KeyR") { e.preventDefault(); setOpen(true); reveal(); }
   }, true);
   root.addEventListener("keydown", e => { if (e.key === "Escape") setOpen(false); });
 
@@ -387,16 +366,17 @@
   async function saveKey() {
     const key = ui.keyInput.value.trim();
     if (!key) return;
-    setText(ui.kmsg, "Vérification…");
+    ui.kmsg.className = "kmsg"; setText(ui.kmsg, "· vérification…");
     const r = await chrome.runtime.sendMessage({ type: "vc-test-key", key }).catch(() => null);
     if (r?.ok) {
       await chrome.storage.sync.set({ groqKey: key });
       hasKey = true;
-      setText(ui.kmsg, "");
+      ui.keyInput.value = "";
+      ui.kmsg.className = "kmsg ok"; setText(ui.kmsg, "· ✓ active");
       // Relance la question en cours avec Groq si elle avait échoué
       if (current?.ex) { const e = findEntry(current.ex); if (e?.status === "error") prefetch(current.ex, true); }
       update();
-    } else setText(ui.kmsg, `✗ ${r?.error || "Clé refusée"}`);
+    } else { ui.kmsg.className = "kmsg ko"; setText(ui.kmsg, `· ✗ ${r?.error || "clé refusée"}`); }
   }
   ui.keyBtn.onclick = saveKey;
   ui.keyInput.addEventListener("keydown", e => { if (e.key === "Enter") saveKey(); });
@@ -412,8 +392,6 @@
     if (ex.signature === lastSig) return;
     lastSig = ex.signature;
     current = { ex };
-    if (shownFor && findEntry(ex) !== shownFor) shownFor = null; // nouvelle question → réponse repliée
-    ui.phrase.classList.remove("full");
     prefetch(ex);
     update();
   }
