@@ -374,10 +374,38 @@ function ruleCodCoi(labels, cats, soulignes) {
   };
 }
 
+// Auxiliaire être / avoir : le mot souligné est une forme conjuguée de l'un ou de l'autre.
+const AUX_ETRE = "suis es est sommes etes sont etais etait etions etiez etaient fus fut fumes futes furent serai seras sera serons serez seront serais serait serions seriez seraient sois soit soyons soyez soient fusse fusses fussions fussiez fussent etant".split(" ");
+const AUX_AVOIR = "ai as a avons avez ont avais avait avions aviez avaient eus eut eumes eutes eurent aurai auras aura aurons aurez auront aurais aurait aurions auriez auraient aie aies ait ayons ayez aient eusse eusses eussions eussiez eussent ayant".split(" ");
+function ruleAuxiliaire(labels, cats, soulignes) {
+  if (cats.length !== 2) return null;
+  const iE = cats.findIndex(c => /\betre\b/.test(norm(c))), iA = cats.findIndex(c => /\bavoir\b/.test(norm(c)));
+  if (iE < 0 || iA < 0 || iE === iA) return null;
+  const forms = labels.map(l => {
+    const w = soulignes?.[l];
+    if (!w || w.length !== 1) return null;
+    return key1(w[0].split(/['’]/).pop());
+  });
+  if (forms.some(f => !f || AUX_ETRE.includes(f) === AUX_AVOIR.includes(f))) return null;
+  const etre = labels.filter((_, i) => AUX_ETRE.includes(forms[i])), avoir = labels.filter((_, i) => AUX_AVOIR.includes(forms[i]));
+  const show = (arr, test) => [...new Set(soulignes && labels.filter((l, i) => test(forms[i])).map(l => soulignes[l][0]))].map(w => `« ${w} »`).join(", ");
+  const parts = [];
+  if (etre.length) parts.push(`${show(etre, f => AUX_ETRE.includes(f))} : verbe être conjugué`);
+  if (avoir.length) parts.push(`${show(avoir, f => AUX_AVOIR.includes(f))} : verbe avoir conjugué`);
+  const categories = [];
+  categories[iE] = { nom: cats[iE], elements: etre };
+  categories[iA] = { nom: cats[iA], elements: avoir };
+  return {
+    categories,
+    pourquoi: parts.join(" ; ") + ".",
+    exemple: "Elles **sont** parties → « être parti » : auxiliaire être. Nous **avons** donné → « avoir donné » : auxiliaire avoir."
+  };
+}
+
 function ruleBased(ex) {
   const labels = ex.etiquettes || [], cats = ex.categories || [];
   if (labels.length < 1 || cats.length < 2) return null;
-  for (const r of [rulePluriel, ruleCodCoi]) {
+  for (const r of [rulePluriel, ruleCodCoi, ruleAuxiliaire]) {
     const d = r === rulePluriel ? r(labels, cats, ex.coupDePouce || "") : r(labels, cats, ex.soulignes);
     if (d) { d.verifie = true; d.regle = true; return d; }
   }
@@ -448,9 +476,9 @@ ${DD_FORMAT}`, "high");
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache10", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache11", CACHE_MAX = 400;
 // Les anciens caches peuvent contenir des réponses fausses (ancienne logique) : on les efface.
-chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6", "vcCache7", "vcCache8", "vcCache9"]).catch(() => {});
+chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6", "vcCache7", "vcCache8", "vcCache9", "vcCache10"]).catch(() => {});
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 

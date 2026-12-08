@@ -11,6 +11,7 @@
   // Écrans de bilan (fin de série / de niveau) : ce ne sont pas des questions.
   const BILAN = /^(\d+ nouvelles? règles? maîtrisées?|vous avez réussi ce niveau\.?|retour au menu|règles (acquises|en cours d['’]acquisition))$/i;
   const END_EXO = /^(valider|coup de pouce|il n['’]y a pas de faute|aucune faute|je ne sais pas|suivant|continuer)$/i;
+  const REVUE = /(^|\n)\s*revoir l['’]exercice\s*(\n|$)/i;
   const NO_FAULT_BTN = /^(il n['’]y a pas de faute|aucune faute)$/i;
 
   // Le site affiche chaque étiquette glissable en double : on dédoublonne, et on garde la liste des doublons
@@ -378,14 +379,29 @@
   // « Clique sur « vos », « collègues » » → « vos collègues » quand les mots se suivent dans la phrase :
   // le site accepte un seul clic sur n'importe quel mot du groupe.
   function groupWords(a, ex) {
-    const ws = [...a.matchAll(/«\s*([^»]+?)\s*»/g)].map(m => m[1]);
+    const ws = [...a.matchAll(/«\s*([^»]+?)\s*»/g)].map(m => m[1].trim());
     if (ws.length < 2 || ex?.kind !== "trouver") return a;
-    const flat = s => s.replace(/[’']/g, "'").replace(/\s+/g, " ").toLowerCase();
-    const txt = " " + flat(ex.contenu || "") + " ";
-    const sep = ws.slice(1).map((w, i) => /'$/.test(flat(ws[i])) ? "" : " ");
-    const joined = ws.reduce((acc, w, i) => i ? acc + sep[i - 1] + w : w, "");
-    if (!txt.includes(flat(joined))) return a;
-    return a.replace(/«[\s\S]*»/, `« ${joined} »`) + " (un clic suffit)";
+    const flat = s => s.replace(/[’']/g, "' ").replace(/[\s\u00a0]+/g, " ").trim().toLowerCase();
+    const strip = t => t.replace(/^[«"(]+|[»".,;:!?)]+$/g, "");
+    // Mots de la phrase (l'apostrophe sépare : « l'enfant » → « l' », « enfant »).
+    const toks = (ex.contenu || "").split("\n").find(l => ws.every(w => flat(l).includes(flat(w)))) || "";
+    const words = toks.replace(/([’'])/g, "$1 ").split(/\s+/).filter(Boolean);
+    const want = ws.flatMap(w => flat(w).split(" "));
+    const LINK = /^(et|ou|ni|,)$/i;
+    for (let st = 0; st < words.length; st++) {
+      let i = st, j = 0;
+      while (i < words.length && j < want.length) {
+        const w = flat(strip(words[i]));
+        if (w === want[j]) { i++; j++; }
+        else if (j && LINK.test(w)) i++;
+        else break;
+      }
+      if (j === want.length) {
+        const span = words.slice(st, i).join(" ").replace(/([’']) /g, "$1").replace(/[.,;:!?]+$/, "");
+        return a.replace(/«[\s\S]*»/, `« ${span} »`) + " (un clic suffit)";
+      }
+    }
+    return a;
   }
 
   function formatAnswer(text, ex) {
@@ -597,6 +613,9 @@
   function scan() {
     timer = 0;
     if (document.hidden) return;
+    // Correction affichée (« Revoir l'exercice ») : la question est finie, on garde la réponse
+    // au lieu de relancer l'IA sur la page enrichie de la règle.
+    if (lastSig && /exercice/i.test(location.pathname) && REVUE.test(document.body?.innerText || "")) return;
     const ex = extract();
     if (ex.signature === lastSig) return;
     lastSig = ex.signature;
