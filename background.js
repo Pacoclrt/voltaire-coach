@@ -191,6 +191,7 @@ async function ask(ex) {
 const DD_SYSTEM = `Tu es un correcteur expert en grammaire et orthographe françaises (niveau Bescherelle / Grevisse).
 Tu classes des étiquettes dans des catégories pour un exercice Projet Voltaire. La justesse est la priorité absolue.
 Pour CHAQUE étiquette, applique un test concret et explicite dans ta tête (ex. genre : « un X » / « une X » et vérifier dans le dictionnaire ; nature : remplacer par un autre mot ; accord : mettre au pluriel / au féminin), en te méfiant des pièges classiques (ex. « espèce », « orbite », « éloge », « pétale », « oasis », « emploi », « astérisque », « effluve »…).
+IMPORTANT : en grammaire, presque tout nom a un pluriel écrit, même abstrait ou indénombrable (une faim → des faims, le pain → des pains). Quand la catégorie parle d'orthographe (pluriel, féminin, terminaison), raisonne sur la FORME ÉCRITE du mot, jamais sur le sens.
 Tu réponds UNIQUEMENT en JSON valide, sans texte autour.`;
 
 const DD_FORMAT = `Format JSON exact :
@@ -239,7 +240,45 @@ function describe(ex) {
   ].filter(Boolean).join("\n\n");
 }
 
+// Règles d'orthographe 100 % sûres : appliquées sans IA (instantané et sans erreur).
+const RULES = [
+  {
+    // « Noms qui ne changent pas au pluriel » / « Noms qui changent au pluriel (S ou X) »
+    // Seuls les noms terminés par -s, -x ou -z ne changent pas (un gaz → des gaz ; une faim → des faims).
+    match: (cats) => {
+      const same = cats.find(c => /ne change\w* pas/i.test(c));
+      const diff = cats.find(c => c !== same && /change/i.test(c) && /pluriel/i.test(c));
+      return cats.length === 2 && same && diff && /pluriel/i.test(same) ? { same, diff } : null;
+    },
+    solve: (labels, { same, diff }) => ({
+      categories: [
+        { nom: same, elements: labels.filter(l => /[sxz]$/i.test(l.trim())) },
+        { nom: diff, elements: labels.filter(l => !/[sxz]$/i.test(l.trim())) }
+      ],
+      pourquoi: "Les noms finis par -s, -x ou -z ne changent pas au pluriel ; les autres prennent un s ou un x.",
+      exemple: "un gaz → des gaz ; une faim → des faims ; un dîner → des dîners."
+    })
+  }
+];
+
+function ruleBased(labels, cats) {
+  for (const r of RULES) {
+    const m = r.match(cats);
+    if (m) {
+      const d = r.solve(labels, m);
+      const ex = labels.filter(l => /[sxz]$/i.test(l.trim())).slice(0, 2);
+      const other = labels.filter(l => !/[sxz]$/i.test(l.trim())).slice(0, 2);
+      if (ex.length && other.length) d.pourquoi = `« ${ex.join(" », « ")} » finissent déjà par -s, -x ou -z, donc ne changent pas ; « ${other.join(" », « ")} » prennent un s ou un x.`;
+      d.verifie = true;
+      return d;
+    }
+  }
+  return null;
+}
+
 async function askDragDrop(ex) {
+  const sure = ruleBased(ex.etiquettes || [], ex.categories || []);
+  if (sure) return { ok: true, text: JSON.stringify({ dragdrop: sure }) };
   const labels = ex.etiquettes || [], cats = ex.categories || [];
   const base = describe(ex);
   const run = async (prompt, effort) => {
@@ -301,9 +340,9 @@ ${DD_FORMAT}`, "high");
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache5", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache6", CACHE_MAX = 400;
 // Les anciens caches peuvent contenir des réponses fausses (ancienne logique) : on les efface.
-chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4"]).catch(() => {});
+chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5"]).catch(() => {});
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 

@@ -21,6 +21,6 @@ $("test").onclick = async () => {
 };
 
 $("clear").onclick = async () => {
-  await chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5"]);
+  await chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6"]);
   status("Cache vidé ✓ (recharge l'extension pour l'appliquer partout)", true);
 };
