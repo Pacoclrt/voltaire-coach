@@ -8,5 +8,5 @@
   <circle cx="170" cy="150" r="80" fill="#facc15"/>
   <text x="170" y="178" font-size="80" text-anchor="middle" font-family="system-ui, sans-serif">💡</text>
   <text x="300" y="140" fill="#fff" font-size="64" font-weight="800" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Voltaire Coach</text>
-  <text x="302" y="195" fill="#cbd5e1" font-size="28" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Un indice quand tu bloques, la règle expliquée quand tu sèches.</text>
+  <text x="302" y="195" fill="#cbd5e1" font-size="28" font-family="system-ui, -apple-system, Segoe UI, sans-serif">La bonne réponse et le pourquoi, à chaque question.</text>
 </svg>
