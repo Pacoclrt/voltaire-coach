@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Voltaire Coach",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Un indice quand tu bloques, la réponse expliquée quand tu sèches : aide aux exercices Projet Voltaire.",
   "permissions": ["storage"],
   "host_permissions": [

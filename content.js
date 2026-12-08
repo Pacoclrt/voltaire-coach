@@ -102,6 +102,11 @@
     .msg { margin-top: 10px; color: #64748b; font-size: 13px; }
     .err { color: #b91c1c; }
     .empty { padding: 16px 14px; color: #64748b; }
+    .key { margin: 10px 14px 0; padding: 10px; border-radius: 10px; background: #eff6ff; font-size: 12.5px; color: #1e3a8a; }
+    .key div { display: flex; gap: 6px; margin-top: 6px; }
+    .key input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #93c5fd; border-radius: 7px; font-size: 12.5px; }
+    .key button { padding: 6px 10px; border: none; border-radius: 7px; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; }
+    .key a { color: #1d4ed8; }
   </style>
   <button class="fab" title="Voltaire Coach (Alt+H)">💡</button>
   <div class="panel" role="dialog" aria-label="Voltaire Coach">
@@ -142,6 +147,34 @@
     return html.join("");
   }
 
+  // Clé Groq : si absente, on propose de la coller directement dans le menu.
+  let hasKey = true;
+  const refreshKey = () => chrome.storage?.sync?.get("groqKey").then(v => {
+    const k = !!v?.groqKey;
+    if (k !== hasKey) { hasKey = k; if (panel.classList.contains("open")) render(false); }
+  }).catch(() => {});
+  refreshKey();
+  chrome.storage?.onChanged?.addListener(refreshKey);
+
+  function keyBox() {
+    if (hasKey) return "";
+    return `<div class="key">⚡ Pour des réponses instantanées, colle ta clé <b>Groq</b> gratuite
+      (<a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a>) :
+      <div><input type="password" placeholder="gsk_…" autocomplete="off"><button>OK</button></div>
+      <span class="kmsg"></span></div>`;
+  }
+
+  async function saveKey() {
+    const input = body.querySelector(".key input");
+    const msg = body.querySelector(".kmsg");
+    const key = input.value.trim();
+    if (!key) return;
+    msg.textContent = " Vérification…";
+    const r = await chrome.runtime.sendMessage({ type: "vc-test-key", key }).catch(() => null);
+    if (r?.ok) { await chrome.storage.sync.set({ groqKey: key }); hasKey = true; render(false); }
+    else msg.textContent = ` ✗ ${r?.error || "clé refusée"}`;
+  }
+
   function render(refresh) {
     const ex = extract();
     if (refresh && ex.signature !== state.signature) state = { signature: ex.signature, hints: [], answer: null, loading: null };
@@ -159,6 +192,7 @@
     ].join("");
 
     body.innerHTML = `
+      ${keyBox()}
       <div class="ex">
         <div>${esc(KIND_LABEL[ex.kind])} · ${esc(ex.type)}</div>
         <div class="c">${esc(ex.consigne)}</div>
@@ -170,12 +204,14 @@
       </div>
       <div class="out">
         ${cards}
-        ${busy ? `<div class="msg">⏳ Réflexion en cours… (sans clé, Pollinations limite à 1 réponse toutes les ~45 s : patiente, ça arrive)</div>` : ""}
+        ${busy ? `<div class="msg">⏳ Réflexion en cours…${hasKey ? "" : " (sans clé Groq, jusqu’à ~45 s)"}</div>` : ""}
         ${!cards && !busy ? `<div class="msg">Bloqué ? Demande d'abord un indice. Si tu ne trouves toujours pas, affiche la réponse expliquée.</div>` : ""}
         <div class="errs"></div>
       </div>`;
 
     body.querySelector(".hint").onclick = () => request("hint");
+    const kb = body.querySelector(".key button");
+    if (kb) { kb.onclick = saveKey; body.querySelector(".key input").onkeydown = e => { if (e.key === "Enter") saveKey(); }; }
     body.querySelector(".ans").onclick = () => request("answer");
     const out = body.querySelector(".out");
     out.scrollTop = out.scrollHeight;

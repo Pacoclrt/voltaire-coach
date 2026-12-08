@@ -51,7 +51,7 @@ function buildUser(ex, level, previousHints = []) {
     `Contenu de l'exercice :\n${ex.contenu || "(vide)"}`
   ];
   if (ex.kind === "faute") parts.push(`Bouton « Il n'y a pas de faute » présent : ${ex.boutonPasDeFaute ? "oui" : "non"}`);
-  if (ex.coupDePouce) parts.push(`Coup de pouce affiché par le site :\n${ex.coupDePouce}`);
+  if (ex.coupDePouce) parts.push(`Coup de pouce affiché par le site :\n${ex.coupDePouce.slice(0, 700)}`);
   if (!ex.contenu || ex.contenu.length < 5) parts.push(`Texte brut de la page (secours) :\n${ex.brut}`);
   if (previousHints.length) parts.push(`Indices déjà donnés :\n${previousHints.map((h, i) => `${i + 1}. ${h}`).join("\n")}`);
   parts.push(`\nTA TÂCHE :\n${level === "answer" ? kind.answer : HINT[level] || HINT.hint2}`);
@@ -79,15 +79,30 @@ async function callPollinations(messages, attempt = 0) {
   return j.choices?.[0]?.message?.content;
 }
 
+// Modèles du plan gratuit Groq (chacun a son propre quota) : le 1er est le plus fiable,
+// les suivants prennent le relais s'il est saturé (HTTP 429) ou indisponible.
+const GROQ_MODELS = [
+  { id: "openai/gpt-oss-120b", extra: { reasoning_effort: "low", include_reasoning: false } },
+  { id: "openai/gpt-oss-20b", extra: { reasoning_effort: "low", include_reasoning: false } },
+  { id: "qwen/qwen3.8-27b", extra: { reasoning_format: "hidden" } }
+];
+
 async function callGroq(messages, key) {
-  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages, temperature: 0.2 })
-  });
-  if (!r.ok) throw new Error(`Groq HTTP ${r.status}`);
-  const j = await r.json();
-  return j.choices?.[0]?.message?.content;
+  const errors = [];
+  for (const m of GROQ_MODELS) {
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model: m.id, messages, temperature: 0.2, max_completion_tokens: 700, ...m.extra })
+    });
+    if (r.status === 401) throw new Error("Clé Groq invalide (HTTP 401)");
+    if (!r.ok) { errors.push(`${m.id} HTTP ${r.status}`); continue; } // quota atteint → modèle suivant
+    const j = await r.json();
+    const out = j.choices?.[0]?.message?.content;
+    if (out && out.trim()) return out;
+    errors.push(`${m.id} réponse vide`);
+  }
+  throw new Error(`Groq : ${errors.join(", ")}`);
 }
 
 async function callGemini(messages, key) {
@@ -109,9 +124,10 @@ async function callGemini(messages, key) {
 }
 
 async function ask(ex, level, previousHints) {
-  const { provider = "pollinations", groqKey = "", geminiKey = "" } = await chrome.storage.sync.get([
+  let { provider, groqKey = "", geminiKey = "" } = await chrome.storage.sync.get([
     "provider", "groqKey", "geminiKey"
   ]);
+  provider = provider || (groqKey ? "groq" : "pollinations");
   const messages = [
     { role: "system", content: SYSTEM },
     { role: "user", content: buildUser(ex, level, previousHints) }
@@ -145,5 +161,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "vc-ask") {
     ask(msg.exercise, msg.level, msg.previousHints).then(sendResponse);
     return true; // réponse asynchrone
+  }
+  if (msg?.type === "vc-test-key") {
+    const t0 = Date.now();
+    callGroq([{ role: "user", content: "Le mot « abeille » est-il masculin ou féminin ? Réponds en un mot." }], msg.key)
+      .then(text => sendResponse({ ok: true, text: text.trim(), ms: Date.now() - t0 }))
+      .catch(e => sendResponse({ ok: false, error: e.message }));
+    return true;
   }
 });

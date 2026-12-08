@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white">
-  <img alt="IA gratuite" src="https://img.shields.io/badge/IA-gratuite%20sans%20clé-facc15">
+  <img alt="Groq" src="https://img.shields.io/badge/IA-Groq%20gpt--oss--120b-f55036">
   <img alt="Vanilla JS" src="https://img.shields.io/badge/JS-vanilla-f7df1e?logo=javascript&logoColor=black">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e">
 </p>
@@ -31,7 +31,7 @@ L'objectif : comprendre pourquoi, plutôt que deviner.
 | 🧠 **Adapté à chaque exercice** | Le type est détecté automatiquement et la réponse est formulée en conséquence. |
 | 📖 **Toujours la règle** | Chaque réponse explique la règle de grammaire et donne un moyen mnémotechnique. |
 | 🔄 **Remise à zéro automatique** | Les indices s'effacent quand tu passes à la question suivante. |
-| 🆓 **Gratuit, sans compte** | Pollinations.ai par défaut, Groq ou Gemini (clés gratuites) en option et en secours. |
+| ⚡ **Instantané** | ~1 s avec une clé Groq gratuite, trois modèles en cascade pour ne jamais être bloqué. |
 | 🛡️ **N'abîme pas le site** | Interface isolée dans un Shadow DOM, aucune modification de la page. |
 | ⌨️ **Raccourci** | `Alt + H` ouvre et ferme le menu. |
 
@@ -64,19 +64,33 @@ L'objectif : comprendre pourquoi, plutôt que deviner.
 3. **💡 Indice** → un rappel de règle. Re-clique pour un indice plus ciblé.
 4. **✅ Réponse** → la solution, la règle et une astuce.
 
-## ⚙️ Fournisseurs d'IA
+## ⚡ Clé Groq (recommandé)
 
-Clique sur l'icône de l'extension pour choisir le fournisseur.
+Avec une clé **Groq** gratuite, les réponses arrivent en ~1 seconde.
 
-| Fournisseur | Clé | Limite | Vitesse |
-|---|---|---|---|
-| **Pollinations.ai** *(par défaut)* | Aucune | ~1 réponse / 45 s par IP (l'extension attend et réessaie toute seule) | Lente si tu enchaînes |
-| **Groq** — Llama 3.3 70B | Gratuite sur [console.groq.com](https://console.groq.com/keys) | Large pour un usage perso | ⚡ Quasi instantané |
-| **Gemini** — 2.5 Flash | Gratuite sur [aistudio.google.com](https://aistudio.google.com/apikey) | Large pour un usage perso | Rapide |
+1. Crée une clé sur [console.groq.com/keys](https://console.groq.com/keys).
+2. Colle-la directement dans la bulle 💡 (encadré bleu) **ou** dans le menu de l'extension (clic sur son icône → *Tester la clé*).
 
-Si le fournisseur choisi échoue, les autres sont essayés automatiquement. Les clés restent dans le stockage de Chrome (`chrome.storage.sync`) et ne sont envoyées qu'au fournisseur concerné.
+La clé est stockée uniquement dans ton Chrome (`chrome.storage.sync`) et n'est envoyée qu'à Groq. **Elle n'est jamais écrite dans le code** : chacun utilise la sienne.
 
-> 💡 Conseil : une clé Groq gratuite rend l'extension bien plus agréable.
+### Modèles utilisés (plan gratuit Groq)
+
+| Ordre | Modèle | Rôle |
+|---|---|---|
+| 1 | `openai/gpt-oss-120b` | Principal : le plus fiable en grammaire |
+| 2 | `openai/gpt-oss-20b` | Secours si le quota du 1er est atteint |
+| 3 | `qwen/qwen3.8-27b` | Second secours |
+
+Chaque modèle a **son propre quota** (≈ 30 requêtes/min, 1 000/jour, 200 000 tokens/jour) : quand l'un sature, l'extension bascule sur le suivant sans rien te demander. Une question coûte environ 1 000 à 1 500 tokens, soit **plusieurs centaines de questions par jour** au total : largement assez pour une heure d'entraînement quotidienne.
+
+### Sans clé / autres fournisseurs
+
+| Fournisseur | Clé | Limite |
+|---|---|---|
+| **Pollinations.ai** | Aucune | ~1 réponse / 45 s par IP (attente automatique) |
+| **Gemini** 2.5 Flash | Gratuite sur [aistudio.google.com](https://aistudio.google.com/apikey) | Large pour un usage perso |
+
+Choix du fournisseur : menu de l'extension → *Options avancées*. Par défaut : Groq si une clé est enregistrée, sinon Pollinations. En cas d'échec, les autres fournisseurs servent de secours.
 
 ---
 
@@ -96,8 +110,8 @@ flowchart LR
   A[Page de l'exercice] -->|texte visible| B(content.js<br/>extraction + type)
   B -->|Indice / Réponse| C(background.js<br/>prompt adapté)
   C --> D{Fournisseur}
-  D -->|par défaut| E[Pollinations]
-  D -->|clé| F[Groq]
+  D -->|clé, par défaut| F[Groq<br/>gpt-oss-120b → 20b → qwen]
+  D -->|sans clé| E[Pollinations]
   D -->|clé| G[Gemini]
   E & F & G -->|Markdown| B
 ```

@@ -1,34 +1,48 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <style>
-  body { width: 300px; margin: 0; padding: 14px; font: 13px system-ui, sans-serif; color: #1e293b; }
-  h1 { font-size: 15px; margin: 0 0 8px; }
-  label { display: block; margin-top: 10px; font-weight: 600; }
-  select, input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; }
+  body { width: 310px; margin: 0; padding: 14px; font: 13px system-ui, sans-serif; color: #1e293b; }
+  h1 { font-size: 15px; margin: 0 0 6px; }
+  label { display: block; margin-top: 12px; font-weight: 600; }
+  select, input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; }
   small { color: #64748b; display: block; margin-top: 3px; }
-  button { margin-top: 12px; width: 100%; padding: 8px; border: none; border-radius: 8px; background: #facc15; font-weight: 700; cursor: pointer; }
-  .ok { color: #15803d; text-align: center; margin-top: 6px; min-height: 16px; }
+  a { color: #2563eb; }
+  .row { display: flex; gap: 6px; margin-top: 12px; }
+  button { flex: 1; padding: 8px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+  #save { background: #facc15; }
+  #test { background: #e2e8f0; }
+  #status { margin-top: 8px; min-height: 16px; text-align: center; }
+  .ok { color: #15803d; } .ko { color: #b91c1c; }
+  details { margin-top: 12px; } summary { cursor: pointer; color: #475569; }
 </style></head>
 <body>
   <h1>💡 Voltaire Coach</h1>
-  <small>Sur un exercice, clique sur la bulle 💡 en bas à droite (ou Alt+H).</small>
-  <label>Fournisseur d'IA
-    <select id="provider">
-      <option value="pollinations">Pollinations (gratuit, sans clé)</option>
-      <option value="groq">Groq (clé gratuite)</option>
-      <option value="gemini">Gemini (clé gratuite)</option>
-    </select>
+  <small>Sur un exercice : bulle 💡 en bas à droite, ou Alt+H.</small>
+
+  <label>Clé API Groq <small style="display:inline">(gratuite, réponses en ~1 s)</small>
+    <input id="groqKey" type="password" placeholder="gsk_…" autocomplete="off">
   </label>
-  <label>Clé Groq (facultatif)
-    <input id="groqKey" type="password" placeholder="gsk_…">
-    <small>console.groq.com → API Keys</small>
-  </label>
-  <label>Clé Gemini (facultatif)
-    <input id="geminiKey" type="password" placeholder="AIza…">
-    <small>aistudio.google.com → Get API key</small>
-  </label>
-  <small>Si le fournisseur choisi échoue, les autres servent de secours.</small>
-  <button id="save">Enregistrer</button>
-  <div class="ok" id="ok"></div>
+  <small>Crée-la sur <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a>, puis colle-la ici.</small>
+
+  <details>
+    <summary>Options avancées</summary>
+    <label>Fournisseur
+      <select id="provider">
+        <option value="">Automatique (Groq si clé, sinon Pollinations)</option>
+        <option value="groq">Groq</option>
+        <option value="gemini">Gemini</option>
+        <option value="pollinations">Pollinations (sans clé, 1 réponse / 45 s)</option>
+      </select>
+    </label>
+    <label>Clé Gemini (facultatif)
+      <input id="geminiKey" type="password" placeholder="AIza…" autocomplete="off">
+    </label>
+  </details>
+
+  <div class="row">
+    <button id="test">Tester la clé</button>
+    <button id="save">Enregistrer</button>
+  </div>
+  <div id="status"></div>
   <script src="popup.js"></script>
 </body></html>
