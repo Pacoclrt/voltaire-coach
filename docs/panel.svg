@@ -1,28 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="420" height="372" viewBox="0 0 420 372" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
-  <rect x="10" y="10" width="400" height="352" rx="16" fill="#fff" stroke="#e5e7eb"/>
-  <text x="28" y="42" fill="#0f172a" font-size="15" font-weight="700">💡 Voltaire Coach</text>
-  <rect x="288" y="26" width="64" height="22" rx="11" fill="#f6f7f9"/>
-  <circle cx="300" cy="37" r="3.5" fill="#16a34a"/>
-  <text x="308" y="41.5" fill="#16a34a" font-size="12" font-weight="600">Prête</text>
-  <text x="382" y="42" fill="#64748b" font-size="14">✕</text>
-  <line x1="10" y1="58" x2="410" y2="58" stroke="#e5e7eb"/>
-  <rect x="24" y="70" width="372" height="100" rx="12" fill="#f6f7f9"/>
-  <text x="36" y="90" fill="#64748b" font-size="11" font-weight="700">TROUVER LA FAUTE</text>
-  <text x="36" y="110" fill="#0f172a" font-size="13.5" font-weight="650">Cliquez sur la faute ou sur « Il n'y a pas de faute »</text>
-  <text x="36" y="134" fill="#64748b" font-size="11" font-weight="700">TEXTE EXTRAIT</text>
-  <text x="36" y="154" fill="#0f172a" font-size="13.5">Les lettres que j'ai envoyé sont arrivées.</text>
-  <rect x="24" y="180" width="372" height="98" rx="12" fill="#f0fdf4" stroke="#bbf7d0"/>
-  <path d="M24 192a12 12 0 0 1 12-12h348a12 12 0 0 1 12 12v30H24z" fill="#ecfdf5"/>
-  <text x="36" y="206" fill="#0f172a" font-size="14.5" font-weight="700">👉 Clique sur « envoyé »</text>
-  <line x1="24" y1="222" x2="396" y2="222" stroke="#bbf7d0"/>
-  <text x="36" y="244" fill="#0f172a" font-size="13"><tspan fill="#16a34a" font-weight="700">Pourquoi :</tspan> « que » reprend « lettres » → envoyées.</text>
-  <rect x="36" y="252" width="348" height="20" rx="6" fill="#fff" stroke="#bbf7d0"/>
-  <text x="46" y="266" fill="#16a34a" font-size="11.5" font-weight="600">▸ Voir un exemple</text>
-  <line x1="10" y1="292" x2="410" y2="292" stroke="#e5e7eb"/>
-  <text x="28" y="312" fill="#64748b" font-size="12">🔑 Clé API Groq</text>
-  <text x="392" y="312" fill="#2563eb" font-size="12" font-weight="600" text-anchor="end">Obtenir une clé gratuite ↗</text>
-  <rect x="28" y="320" width="316" height="30" rx="8" fill="#f6f7f9" stroke="#e5e7eb"/>
-  <text x="38" y="340" fill="#64748b" font-size="12">✓ Clé enregistrée (coller pour la changer)</text>
-  <rect x="350" y="320" width="42" height="30" rx="8" fill="#2563eb"/>
-  <text x="371" y="340" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle">OK</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="300" viewBox="0 0 820 300" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <!-- Trouver la faute -->
+  <g>
+    <rect x="10" y="10" width="390" height="280" rx="16" fill="#fff" stroke="#e5e7eb"/>
+    <text x="28" y="42" fill="#0f172a" font-size="15" font-weight="700">💡 Voltaire Coach</text>
+    <rect x="280" y="26" width="64" height="22" rx="11" fill="#f6f7f9"/><circle cx="292" cy="37" r="3.5" fill="#16a34a"/>
+    <text x="300" y="41.5" fill="#16a34a" font-size="12" font-weight="600">Prête</text>
+    <text x="372" y="42" fill="#64748b" font-size="14">✕</text>
+    <line x1="10" y1="58" x2="400" y2="58" stroke="#e5e7eb"/>
+    <rect x="24" y="72" width="362" height="122" rx="12" fill="#f0fdf4" stroke="#bbf7d0"/>
+    <path d="M24 84a12 12 0 0 1 12-12h338a12 12 0 0 1 12 12v30H24z" fill="#ecfdf5"/>
+    <text x="36" y="98" fill="#0f172a" font-size="14.5" font-weight="700">👉 Clique sur « envoyé »</text>
+    <line x1="24" y1="114" x2="386" y2="114" stroke="#bbf7d0"/>
+    <text x="36" y="138" fill="#0f172a" font-size="13"><tspan fill="#16a34a" font-weight="700">Pourquoi :</tspan> « que » reprend « lettres » → envoyées.</text>
+    <rect x="36" y="152" width="338" height="28" rx="8" fill="#fff" stroke="#bbf7d0"/>
+    <text x="48" y="170" fill="#16a34a" font-size="12.5" font-weight="600">▸ Voir un exemple</text>
+    <line x1="10" y1="212" x2="400" y2="212" stroke="#e5e7eb"/>
+    <text x="28" y="234" fill="#64748b" font-size="12">🔑 Clé API Groq</text>
+    <text x="384" y="234" fill="#2563eb" font-size="12" font-weight="600" text-anchor="end">Obtenir une clé gratuite ↗</text>
+    <rect x="28" y="244" width="306" height="30" rx="8" fill="#f6f7f9" stroke="#e5e7eb"/>
+    <text x="38" y="264" fill="#64748b" font-size="12">✓ Clé enregistrée · coller pour changer</text>
+    <rect x="340" y="244" width="44" height="30" rx="8" fill="#2563eb"/>
+    <text x="362" y="264" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle">OK</text>
+  </g>
+  <!-- Cliquer / Déposer -->
+  <g transform="translate(420 0)">
+    <rect x="10" y="10" width="390" height="280" rx="16" fill="#fff" stroke="#e5e7eb"/>
+    <text x="28" y="42" fill="#0f172a" font-size="15" font-weight="700">💡 Voltaire Coach</text>
+    <rect x="280" y="26" width="64" height="22" rx="11" fill="#f6f7f9"/><circle cx="292" cy="37" r="3.5" fill="#16a34a"/>
+    <text x="300" y="41.5" fill="#16a34a" font-size="12" font-weight="600">Prête</text>
+    <text x="372" y="42" fill="#64748b" font-size="14">✕</text>
+    <line x1="10" y1="58" x2="400" y2="58" stroke="#e5e7eb"/>
+    <rect x="24" y="72" width="362" height="204" rx="12" fill="#f0fdf4" stroke="#bbf7d0"/>
+    <path d="M24 84a12 12 0 0 1 12-12h338a12 12 0 0 1 12 12v30H24z" fill="#ecfdf5"/>
+    <text x="36" y="98" fill="#0f172a" font-size="14.5" font-weight="700">👉 Place les étiquettes comme ceci :</text>
+    <rect x="34" y="124" width="166" height="82" rx="10" fill="#fff" stroke="#2563eb" stroke-width="2"/>
+    <path d="M34 134a10 10 0 0 1 10-10h146a10 10 0 0 1 10 10v16H34z" fill="#2563eb"/>
+    <text x="44" y="143" fill="#fff" font-size="12.5" font-weight="700">Noms féminins</text>
+    <rect x="44" y="160" width="62" height="24" rx="12" fill="#f6f7f9"/><text x="75" y="176" font-size="12.5" font-weight="600" text-anchor="middle" fill="#0f172a">Espèce</text>
+    <rect x="112" y="160" width="66" height="24" rx="12" fill="#f6f7f9"/><text x="145" y="176" font-size="12.5" font-weight="600" text-anchor="middle" fill="#0f172a">Abeille</text>
+    <rect x="210" y="124" width="166" height="82" rx="10" fill="#fff" stroke="#db2777" stroke-width="2"/>
+    <path d="M210 134a10 10 0 0 1 10-10h146a10 10 0 0 1 10 10v16H210z" fill="#db2777"/>
+    <text x="220" y="143" fill="#fff" font-size="12.5" font-weight="700">Noms masculins</text>
+    <rect x="220" y="160" width="58" height="24" rx="12" fill="#f6f7f9"/><text x="249" y="176" font-size="12.5" font-weight="600" text-anchor="middle" fill="#0f172a">Choix</text>
+    <rect x="284" y="160" width="66" height="24" rx="12" fill="#f6f7f9"/><text x="317" y="176" font-size="12.5" font-weight="600" text-anchor="middle" fill="#0f172a">Emploi</text>
+    <text x="36" y="224" fill="#64748b" font-size="11.5">✓ Vérifié deux fois par l'IA</text>
+    <text x="36" y="248" fill="#0f172a" font-size="13"><tspan fill="#16a34a" font-weight="700">Pourquoi :</tspan> on dit « une espèce » mais « un choix ».</text>
+  </g>
 </svg>

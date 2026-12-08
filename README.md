@@ -9,12 +9,12 @@
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e">
 </p>
 
-**Voltaire Coach** est une extension Chrome qui affiche, à côté de chaque exercice **Projet Voltaire**, la consigne, le texte extrait et **la réponse en vert** (« 👉 Clique sur « envoyé » »), avec un **pourquoi** en une phrase simple et **un exemple** à déplier.
+**Voltaire Coach** est une extension Chrome qui affiche, à côté de chaque exercice **Projet Voltaire**, **la réponse en vert** (« 👉 Clique sur « envoyé » »), avec un **pourquoi** en une phrase simple et **un exemple** à déplier.
 
 À chaque nouvelle question, elle lit la consigne et la phrase, interroge l'IA en arrière-plan et affiche la réponse dès qu'elle est prête.
 
 <p align="center">
-  <img src="docs/panel.svg" alt="Aperçu du menu" width="380">
+  <img src="docs/panel.svg" alt="Aperçu du menu" width="760">
 </p>
 
 ---
@@ -23,7 +23,7 @@
 
 | | |
 |---|---|
-| 🎯 **Simple** | Consigne, texte extrait, puis la réponse en vert et pourquoi. Rien d'autre. |
+| 🎯 **Simple** | La réponse en vert, le pourquoi, et le champ de clé. Rien d'autre. |
 | ⚡ **Automatique** | À chaque question : 1) consigne, 2) texte, 3) requête IA. La réponse s'affiche toute seule. |
 | 🧠 **Adapté à chaque exercice** | Le type est détecté automatiquement et la réponse est formulée en conséquence. |
 | 📖 **Pourquoi + exemple** | Une phrase simple pour comprendre, et un menu déroulant *Voir un exemple* avec une autre phrase qui applique la même règle. |
@@ -43,7 +43,7 @@
 | Type | Ce que fait la réponse |
 |---|---|
 | **Trouver la faute** | 👉 *Clique sur « mot »* ou 👉 *Clique sur « Il n'y a pas de faute »*. |
-| **Cliquer / Déposer** | Le classement complet, catégorie par catégorie. |
+| **Cliquer / Déposer** | Un bloc de couleur par catégorie avec ses étiquettes, **vérifié deux fois** (voir plus bas). |
 | **Trouver le nom / les mots** | La liste des mots à cliquer, dans l'ordre de la phrase. |
 | **Compléter** | La bonne forme à écrire ou choisir. |
 | **Autre** | Le type est déduit de la consigne. |
@@ -64,7 +64,7 @@
 
 1. Ouvre la bulle 💡 une fois (ou `Alt + H`) : elle reste ouverte d'une question et d'une page à l'autre.
 2. Colle ta clé Groq dans le champ **🔑 Clé API Groq** en bas du menu (lien *Obtenir une clé gratuite* juste au-dessus).
-3. À chaque question : la consigne et le texte extrait s'affichent, puis la réponse en vert avec son *Pourquoi*. Clique sur **Voir un exemple** pour une autre phrase qui applique la règle.
+3. À chaque question, la réponse s'affiche en vert avec son *Pourquoi*. Clique sur **Voir un exemple** pour une autre phrase qui applique la règle.
 
 ## ⚡ Clé Groq (recommandé)
 
@@ -119,6 +119,16 @@ flowchart LR
   B --> H[Réponse verte + pourquoi]
 ```
 
+### Double vérification des « Cliquer / Déposer »
+
+Ces exercices piègent souvent l'IA (genre de *espèce*, *orbite*, *éloge*…). Ils passent donc par plusieurs étapes :
+
+1. **Classement** réfléchi (raisonnement `medium`), au format JSON.
+2. **Vérification indépendante** (raisonnement `high`) : chaque étiquette est retestée une par une (« un/une X », remplacement…), et les oublis ou doublons détectés automatiquement sont signalés.
+3. **Arbitrage** seulement en cas de désaccord entre 1 et 2 : une troisième passe tranche les étiquettes contestées, puis vote à la majorité.
+
+L'extension contrôle aussi que chaque étiquette est placée exactement une fois, dans une catégorie qui existe sur la page. Compte une à deux secondes de plus avec Groq.
+
 ### Comment l'exercice est lu
 
 Le site est une application React Native Web dont les classes CSS changent à chaque version. Plutôt que de dépendre de sélecteurs fragiles, `content.js` lit le **texte visible** de la page et le découpe à l'aide de repères stables :
@@ -126,7 +136,8 @@ Le site est une application React Native Web dont les classes CSS changent à ch
 - 1ʳᵉ ligne → type d'exercice, 2ᵉ ligne → consigne ;
 - tout ce qui suit jusqu'à `VALIDER` / `IL N'Y A PAS DE FAUTE` / `COUP DE POUCE` → contenu ;
 - le bloc *Coup de pouce* du site est transmis à l'IA comme contexte ;
-- les phrases découpées mot par mot (exercices à cliquer) sont recollées en une phrase.
+- les phrases découpées mot par mot (exercices à cliquer) sont recollées en une phrase ;
+- dans un *Cliquer / Déposer*, le site affiche chaque étiquette en double : les lignes doublées sont les étiquettes, les autres les catégories.
 
 ### Performances
 

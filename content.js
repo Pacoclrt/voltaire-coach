@@ -8,11 +8,18 @@
   const END_EXO = /^(valider|coup de pouce|il n['’]y a pas de faute|aucune faute|je ne sais pas|suivant|continuer)$/i;
   const NO_FAULT_BTN = /^(il n['’]y a pas de faute|aucune faute)$/i;
 
+  // Le site affiche chaque étiquette glissable en double : on dédoublonne, et on garde la liste des doublons
+  // (ce sont les étiquettes ; les autres lignes sont les catégories).
+  let doubled = new Set();
   function visibleLines() {
     // Le panneau est attaché à <html> (hors <body>) : il n'est jamais inclus ici.
     const raw = (document.body?.innerText || "").split("\n").map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
     const out = [];
-    for (const l of raw) if (out[out.length - 1] !== l) out.push(l); // le site double les étiquettes glissables
+    doubled = new Set();
+    for (const l of raw) {
+      if (out[out.length - 1] === l) doubled.add(l);
+      else out.push(l);
+    }
     return out;
   }
 
@@ -55,8 +62,15 @@
     const body = exo.slice(2);
     const contenu = kind === "faute" || kind === "trouver" ? joinWords(body) : body.join("\n");
 
+    let etiquettes = [], categories = [];
+    if (kind === "glisser") {
+      etiquettes = body.filter(l => doubled.has(l));
+      categories = body.filter(l => !doubled.has(l));
+      if (!etiquettes.length) categories = []; // structure inconnue : l'IA triera à partir du contenu brut
+    }
+
     return {
-      type, consigne, kind, contenu, coupDePouce,
+      type, consigne, kind, contenu, coupDePouce, etiquettes, categories,
       boutonPasDeFaute: lines.some(l => NO_FAULT_BTN.test(l)),
       brut: lines.join("\n").slice(0, 4000),
       signature: [type, consigne, contenu].join("|")
@@ -88,7 +102,7 @@
     button { font: inherit; }
 
     /* Bulle */
-    .fab { position: fixed; right: 20px; bottom: 90px; z-index: 2147483647; width: 52px; height: 52px; border-radius: 50%;
+    .fab { position: fixed; right: 20px; bottom: 176px; z-index: 2147483647; width: 52px; height: 52px; border-radius: 50%;
       border: none; background: var(--acc); color: var(--acc-fg); font-size: 23px; cursor: pointer; display: grid; place-items: center;
       box-shadow: 0 8px 24px rgba(0,0,0,.25); transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s; }
     .fab:hover { transform: translateY(-2px) scale(1.05); }
@@ -101,8 +115,8 @@
     .fab[data-s="error"] .dot { background: var(--err); transform: scale(1); }
 
     /* Panneau */
-    .panel { position: fixed; right: 20px; bottom: 152px; z-index: 2147483647; width: clamp(300px, 28vw, 400px); max-width: calc(100vw - 24px);
-      max-height: min(calc(100vh - 180px), 640px); max-height: min(calc(100dvh - 180px), 640px); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line);
+    .panel { position: fixed; right: 20px; bottom: 240px; z-index: 2147483647; width: clamp(300px, 28vw, 400px); max-width: calc(100vw - 24px);
+      max-height: min(calc(100vh - 260px), 600px); max-height: min(calc(100dvh - 260px), 600px); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line);
       border-radius: 16px; box-shadow: var(--shadow); overflow: hidden;
       opacity: 0; transform: translateY(10px) scale(.97); transform-origin: bottom right; pointer-events: none; visibility: hidden;
       transition: opacity .18s ease, transform .22s cubic-bezier(.2,.8,.2,1), visibility 0s linear .22s; }
@@ -122,19 +136,22 @@
     .icon:hover { background: var(--bg2); color: var(--fg); }
 
     .scroll { overflow: auto; overscroll-behavior: contain; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
-    .q { background: var(--bg2); border-radius: 12px; padding: 10px 12px; }
-    .pill { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--mut); }
-    .consigne { font-weight: 650; margin-top: 2px; }
-    .lbl { display: block; margin-top: 8px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--mut); }
-    .phrase { margin-top: 2px; font-size: 13.5px; white-space: pre-wrap; max-height: 9em; overflow: auto; }
 
     .ans { border-radius: 12px; overflow: hidden; border: 1px solid var(--ok-line); background: var(--ok-bg); animation: rise .25s cubic-bezier(.2,.8,.2,1); }
     .ans[hidden] { display: none; }
     .act { background: var(--act-bg); padding: 10px 12px; font-weight: 700; font-size: 15px; border-bottom: 1px solid var(--ok-line); }
     .act:empty { display: none; }
     .exp { padding: 8px 12px 10px; }
-    .exp p { margin: 4px 0; } .exp ul { margin: 4px 0; padding-left: 18px; }
+    .exp p { margin: 4px 0; }
+    .exp.is-dd { padding: 0; } .exp.is-dd .dd-why { padding: 4px 12px 10px; } .exp ul { margin: 4px 0; padding-left: 18px; }
     .exp .why b:first-child { color: var(--ok); }
+    .dd { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; padding: 10px; }
+    .box { border-radius: 10px; border: 2px solid var(--c); background: var(--bg); overflow: hidden; }
+    .box h5 { margin: 0; padding: 6px 10px; background: var(--c); color: #fff; font-size: 13px; font-weight: 750; }
+    .box ul { list-style: none; margin: 0; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .box li { padding: 4px 10px; border-radius: 999px; background: var(--bg2); font-weight: 600; font-size: 13.5px; }
+    .box li.none { background: none; color: var(--mut); font-weight: 400; font-style: italic; }
+    .dd-ok { padding: 0 12px 2px; font-size: 11.5px; color: var(--mut); }
     .ex-more { margin-top: 8px; border-radius: 9px; background: var(--bg); border: 1px solid var(--ok-line); }
     .ex-more summary { list-style: none; cursor: pointer; padding: 7px 10px; font-size: 13px; font-weight: 600; color: var(--ok);
       display: flex; align-items: center; gap: 6px; user-select: none; }
@@ -164,9 +181,7 @@
     @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
     /* Petites hauteurs (fenêtre réduite, écran 13") : le panneau utilise toute la hauteur disponible */
     @media (max-height: 640px) {
-      .panel { bottom: 84px; max-height: calc(100dvh - 100px); }
-      .fab { bottom: 20px; }
-      .phrase { max-height: 5.5em; }
+      .panel { bottom: auto; top: 12px; max-height: calc(100dvh - 24px); right: 84px; }
     }
     /* Mobile / fenêtre étroite : panneau en bas de l'écran, pleine largeur */
     @media (max-width: 600px) {
@@ -175,7 +190,7 @@
       header { cursor: default; padding-top: 14px; position: relative; }
       header::before { content: ""; position: absolute; top: 5px; left: 50%; width: 36px; height: 4px; margin-left: -18px;
         border-radius: 2px; background: var(--line); }
-      .fab { right: 14px; bottom: 14px; width: 48px; height: 48px; font-size: 21px; }
+      .fab { right: 14px; bottom: 170px; width: 48px; height: 48px; font-size: 21px; }
       .vc.open .fab { opacity: 0; pointer-events: none; transform: scale(.6); }
       .icon { width: 36px; height: 36px; font-size: 17px; }
       .key input, .key button { padding: 9px 11px; font-size: 16px; } /* 16px : évite le zoom auto sur iOS */
@@ -193,12 +208,6 @@
       </header>
       <div class="scroll">
         <div class="empty" hidden>Ouvre un exercice : la réponse se prépare toute seule.</div>
-        <div class="q" hidden>
-          <span class="pill"></span>
-          <div class="consigne"></div>
-          <span class="lbl">Texte extrait</span>
-          <div class="phrase"></div>
-        </div>
         <div class="wait" hidden><span class="spin"></span> Analyse de la question…</div>
         <div class="ans" hidden><div class="act"></div><div class="exp"></div></div>
         <div class="err" hidden><span></span><button>Réessayer</button></div>
@@ -214,8 +223,7 @@
   const $ = sel => root.querySelector(sel);
   const ui = {
     fab: $(".fab"), panel: $(".panel"), header: $("header"), chip: $(".chip"), key: $(".key"), keyInput: $(".key input"),
-    keyBtn: $(".key button"), kmsg: $(".kmsg"), empty: $(".empty"), q: $(".q"), pill: $(".pill"), consigne: $(".consigne"),
-    phrase: $(".phrase"), wait: $(".wait"), ans: $(".ans"), act: $(".act"), exp: $(".exp"), err: $(".err"), errMsg: $(".err span"),
+    keyBtn: $(".key button"), kmsg: $(".kmsg"), empty: $(".empty"), wait: $(".wait"), ans: $(".ans"), act: $(".act"), exp: $(".exp"), err: $(".err"), errMsg: $(".err span"),
     errBtn: $(".err button")
   };
 
@@ -233,7 +241,26 @@
   const inline = t => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[\s(])\*([^*]+?)\*/g, "$1<i>$2</i>");
 
   // Sépare la ligne d'action (« 👉 Clique sur… ») de l'explication, et met l'astuce en valeur.
+  const BOX_COLORS = ["#2563eb", "#db2777", "#7c3aed", "#ea580c", "#0d9488", "#65a30d"];
+  function formatDragDrop(d) {
+    const boxes = (d.categories || []).map((c, i) => `
+      <div class="box" style="--c:${BOX_COLORS[i % BOX_COLORS.length]}">
+        <h5>${esc(c.nom)}</h5>
+        <ul>${(c.elements || []).length ? c.elements.map(e => `<li>${esc(e)}</li>`).join("") : `<li class="none">aucune</li>`}</ul>
+      </div>`).join("");
+    const why = d.pourquoi ? `<p class="why"><b>Pourquoi :</b> ${inline(esc(d.pourquoi))}</p>` : "";
+    const ex = d.exemple ? `<details class="ex-more"><summary>Voir un exemple</summary><p>${inline(esc(d.exemple))}</p></details>` : "";
+    return {
+      dd: true,
+      action: "👉 Place les étiquettes comme ceci :",
+      html: `<div class="dd">${boxes}</div>${d.verifie ? `<div class="dd-ok">✓ Vérifié deux fois par l'IA</div>` : ""}<div class="dd-why">${why}${ex}</div>`
+    };
+  }
+
   function formatAnswer(text) {
+    if (text.startsWith('{"dragdrop"')) {
+      try { return formatDragDrop(JSON.parse(text).dragdrop); } catch {}
+    }
     const lines = esc(text).split("\n").map(l => l.trim());
     let action = "";
     const i = lines.findIndex(l => /👉|^\*\*.*(clique|mots à cliquer|réponse|classement)/i.test(l));
@@ -320,21 +347,19 @@
     setAttr(ui.keyInput, "placeholder", hasKey ? "✓ Clé enregistrée · coller pour changer" : "gsk_…");
     const noEx = !ex?.consigne;
     setHidden(ui.empty, !noEx);
-    setHidden(ui.q, noEx);
     setHidden(ui.wait, noEx || s !== "loading");
     setHidden(ui.ans, noEx || s !== "ready");
     setHidden(ui.err, noEx || s !== "error");
     if (noEx) return;
 
-    setText(ui.pill, KIND_LABEL[ex.kind]);
-    setText(ui.consigne, ex.consigne);
-    setText(ui.phrase, ex.contenu || "—");
-    setText(ui.wait.lastChild, hasKey ? " Analyse de la question…" : " Analyse… (sans clé Groq, jusqu’à ~45 s)");
+    const waitMsg = ex.kind === "glisser" ? " Classement + double vérification…" : " Analyse de la question…";
+    setText(ui.wait.lastChild, hasKey ? waitMsg : `${waitMsg} (sans clé Groq, jusqu’à ~45 s par passe)`);
 
     if (s === "ready" && ui.ans.dataset.for !== entry.text) {
       ui.ans.dataset.for = entry.text;
       ui.act.innerHTML = entry.fmt.action;
       ui.exp.innerHTML = entry.fmt.html;
+      ui.exp.className = entry.fmt.dd ? "exp is-dd" : "exp";
     }
     if (s === "error") setText(ui.errMsg, `⚠️ ${entry.error}`);
   }
