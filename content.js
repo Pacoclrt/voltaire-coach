@@ -49,6 +49,95 @@
       .trim();
   }
 
+  // ---------- Glisser-déposer : lecture par la structure de la page ----------
+  // Chaque étiquette de la réserve = un bloc avec 2 enfants au texte identique (le site en garde une copie).
+  // Ça marche même quand l'étiquette est une phrase découpée en morceaux (mot souligné à part).
+  const clean = s => String(s || "").replace(/\s+/g, " ").trim();
+  function textOf(el) {
+    let t = clean(el.textContent);
+    if (!/\s/.test(t) && (el.innerText || "").includes("\n")) t = clean(el.innerText.replace(/\n/g, " "));
+    return t;
+  }
+  function underlined(el) {
+    const out = [];
+    for (const e of [el, ...el.querySelectorAll("*")]) {
+      const t = clean(e.textContent);
+      if (!t || t === clean(el.textContent) && e !== el) continue;
+      const cs = getComputedStyle(e);
+      if (e.tagName === "U" || /underline/.test(cs.textDecorationLine || cs.textDecoration || "")) {
+        if (!out.some(o => o === t)) out.push(t);
+      }
+    }
+    return out.filter(t => t.split(" ").length <= 3);
+  }
+  function findChips() {
+    const chips = [];
+    for (const el of document.body.querySelectorAll("div")) {
+      const k = el.children;
+      if (k.length !== 2) continue;
+      const a = clean(k[0].textContent);
+      if (!a || a.length > 160 || a !== clean(k[1].textContent)) continue;
+      chips.push(el);
+    }
+    // Garde le bloc le plus extérieur de chaque étiquette.
+    return chips.filter(c => !chips.some(o => o !== c && o.contains(c)));
+  }
+  // Regroupe les morceaux de texte qui sont sur la même ligne et côte à côte (« Le pronom est » + « COD »).
+  function textBlocks(top, bottom, skip) {
+    const pieces = [];
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const r = document.createRange();
+    let n;
+    while ((n = w.nextNode())) {
+      if (!n.textContent.trim() || skip.some(s => s.contains(n))) continue;
+      r.selectNodeContents(n);
+      const b = r.getBoundingClientRect();
+      if (!b.width || b.top < top - 1 || b.bottom > bottom + 1) continue;
+      pieces.push({ t: n.textContent, x1: b.left, x2: b.right, y1: b.top, y2: b.bottom });
+    }
+    const blocks = [];
+    for (const p of pieces) {
+      const lh = p.y2 - p.y1 || 18;
+      const bl = blocks.find(b =>
+        (Math.abs(b.last.y1 - p.y1) < lh * 0.6 && p.x1 - b.last.x2 < 30 && p.x1 >= b.last.x1 - 2) ||          // même ligne
+        (p.y1 - b.y2 >= -2 && p.y1 - b.y2 < lh * 0.35 && Math.abs(p.x1 - b.x1) < 4));                         // ligne suivante d'un titre trop long
+      if (bl) { bl.t += (/\s$/.test(bl.t) || /^\s/.test(p.t) ? "" : (Math.abs(bl.last.y1 - p.y1) < lh * 0.6 && p.x1 - bl.last.x2 < 2 ? "" : " ")) + p.t;
+        bl.x1 = Math.min(bl.x1, p.x1); bl.x2 = Math.max(bl.x2, p.x2); bl.y2 = Math.max(bl.y2, p.y2); bl.last = p; }
+      else blocks.push({ t: p.t, x1: p.x1, x2: p.x2, y1: p.y1, y2: p.y2, last: p });
+    }
+    return blocks.map(b => ({ ...b, t: clean(b.t) })).filter(b => b.t && !NOISE.test(b.t));
+  }
+  let ddMemo = null; // { head, labels:[], cats:[], soulignes:{} } : garde les étiquettes déjà déplacées
+  function dragDropDom(head) {
+    const chips = findChips().filter(c => c.getBoundingClientRect().width > 0);
+    const labels = [], soulignes = {};
+    for (const c of chips) {
+      const vis = [...c.children].find(k => k.getBoundingClientRect().width > 0) || c.children[0];
+      const t = textOf(vis);
+      if (!t || labels.includes(t)) continue;
+      labels.push(t);
+      const u = underlined(vis);
+      if (u.length) soulignes[t] = u;
+    }
+    let cats = [];
+    if (labels.length) {
+      const poolBottom = Math.max(...chips.map(c => c.getBoundingClientRect().bottom));
+      const btn = [...document.body.querySelectorAll("div,button")].find(e => /^valider$/i.test(clean(e.textContent)) && e.getBoundingClientRect().width > 0);
+      const bottom = btn ? btn.getBoundingClientRect().top : poolBottom + 900;
+      const blocks = textBlocks(poolBottom, bottom, [...chips, ...(btn ? [btn] : [])]);
+      if (blocks.length) {
+        const top = Math.min(...blocks.map(b => b.y1));
+        cats = blocks.filter(b => b.y1 - top < 14).sort((a, b) => a.x1 - b.x1).map(b => b.t);
+      }
+    }
+    // Même question qu'avant (étiquettes en cours de placement) : on complète avec la mémoire.
+    // (une nouvelle question a forcément au moins une étiquette jamais vue)
+    if (ddMemo && ddMemo.head === head && labels.every(l => ddMemo.labels.includes(l))) return ddMemo;
+    if (labels.length && cats.length >= 2) ddMemo = { head, labels, cats, soulignes };
+    else if (!labels.length) return null;
+    return { head, labels, cats, soulignes };
+  }
+
   // On n'agit que sur une vraie question (pas sur l'accueil, la sélection de module, etc.).
   function extract() {
     const lines = visibleLines();
@@ -76,18 +165,27 @@
     const contenu = clickable ? joinWords(body) : body.join("\n");
     const mots = clickable ? body.filter(l => l.split(" ").length <= 3) : [];
 
-    let etiquettes = [], categories = [];
+    let etiquettes = [], categories = [], soulignes = {}, ddContenu = "";
     if (kind === "glisser") {
-      etiquettes = body.filter(l => doubled.has(l));
-      categories = body.filter(l => !doubled.has(l));
-      if (!etiquettes.length) categories = []; // structure inconnue : l'IA triera à partir du contenu brut
+      let dd = null;
+      try { dd = dragDropDom(`${type}|${consigne}`); } catch {}
+      if (dd && dd.labels.length && dd.cats.length >= 2) {
+        etiquettes = dd.labels; categories = dd.cats; soulignes = dd.soulignes;
+        // Contenu stable pendant qu'on déplace les étiquettes : la réponse reste affichée.
+        ddContenu = [...etiquettes.map(l => soulignes[l] ? `${l} ⟨${soulignes[l].join(",")}⟩` : l), ...categories].join("\n");
+      } else {
+        etiquettes = body.filter(l => doubled.has(l));
+        categories = body.filter(l => !doubled.has(l));
+        if (!etiquettes.length) categories = []; // structure inconnue : l'IA triera à partir du contenu brut
+      }
     }
+    const finalContenu = ddContenu || contenu;
 
     return {
-      type, consigne, kind, contenu, coupDePouce, etiquettes, categories, mots,
+      type, consigne, kind, contenu: finalContenu, coupDePouce, etiquettes, categories, soulignes, mots,
       boutonPasDeFaute: lines.some(l => NO_FAULT_BTN.test(l)),
       brut: lines.join("\n").slice(0, 4000),
-      signature: [type, consigne, contenu].join("|")
+      signature: [type, consigne, finalContenu].join("|")
     };
   }
 
@@ -267,7 +365,7 @@
     return {
       dd: true,
       action: "👉 Place les étiquettes comme ceci :",
-      html: `<div class="dd">${boxes}</div>${d.verifie ? `<div class="dd-ok">✓ Vérifié deux fois par l'IA</div>` : ""}<div class="dd-why">${why}${ex}</div>`
+      html: `<div class="dd">${boxes}</div>${d.regle ? `<div class="dd-ok">✓ Règle de grammaire appliquée : résultat sûr</div>` : d.verifie ? `<div class="dd-ok">✓ Vérifié deux fois par l'IA</div>` : ""}<div class="dd-why">${why}${ex}</div>`
     };
   }
 
@@ -489,7 +587,7 @@
   }
   const schedule = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => idle(scan, { timeout: 400 }), 350);
+    timer = setTimeout(() => idle(scan, { timeout: 300 }), 200);
   };
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) schedule(); });

@@ -3,6 +3,9 @@
 const SYSTEM = `Tu es un professeur de français bienveillant et rigoureux qui aide un élève sur un exercice Projet Voltaire (orthographe, grammaire, conjugaison, accords).
 Tu reçois le type d'exercice, la consigne, le contenu extrait de la page et parfois le « coup de pouce » (rappel de règle) affiché par le site.
 Réfléchis soigneusement avant de répondre : vérifie chaque mot (accords, homophones, conjugaison, participes passés, ponctuation).
+Méthode : pour chaque mot douteux, fais un test de remplacement (a → avait ; à → pas remplaçable ; ces → ceux-ci ; ses → les siens ; leur devant un verbe → lui, donc invariable ; ou → ou bien ; on → il ; ont → avaient ; -er → vendre / -é → vendu). Un nom peut avoir deux sens (un/une livre, tour, mode, poste…) : choisis le sens donné par la phrase.
+Pluriels : -eau, -au, -eu → x (sauf bleu, pneu, émeu, landau, sarrau) ; -ou → s sauf bijou, caillou, chou, genou, hibou, joujou, pou ; -al → aux sauf bal, carnaval, chacal, festival, récital, régal ; tout nom non fini par s, x, z change au pluriel (une faim → des faims).
+Si la phrase est déjà correcte, dis-le : ne crée jamais une faute qui n'existe pas.
 Réponds toujours en français, de façon courte et claire, en Markdown simple (gras avec **, listes avec -). Pas de titre.`;
 
 // Ce qu'on attend selon le type d'exercice détecté par le content script.
@@ -94,9 +97,12 @@ const GROQ_MODELS = [
 
 // opts.effort : "low" (rapide) | "medium" | "high" (réfléchit plus, pour les vérifications)
 // opts.json   : impose une réponse JSON valide
+// Modèles au quota épuisé : on les saute pendant leur délai d'attente (réponse plus rapide).
+const groqCooldown = new Map();
 async function callGroq(messages, key, opts = {}) {
   const errors = [];
-  for (const m of GROQ_MODELS) {
+  const models = GROQ_MODELS.filter(m => (groqCooldown.get(m.id) || 0) < Date.now());
+  for (const m of models.length ? models : GROQ_MODELS) {
     const body = {
       model: m.id, messages, temperature: opts.json ? 0 : 0.2,
       max_completion_tokens: opts.effort && opts.effort !== "low" ? 4000 : 900,
@@ -104,15 +110,23 @@ async function callGroq(messages, key, opts = {}) {
       ...(m.extra || {}),
       ...(opts.json ? { response_format: { type: "json_object" } } : {})
     };
-    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify(body)
-    });
+    let r;
+    try {
+      r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(opts.effort === "high" ? 30000 : 15000) // jamais bloqué indéfiniment
+      });
+    } catch (e) { errors.push(`${m.id} ${e.name === "TimeoutError" ? "trop lent" : "réseau"}`); continue; }
     if (r.status === 401) throw new Error("Clé Groq invalide (HTTP 401)");
+    if (r.status === 429) {
+      const wait = parseFloat(r.headers.get("retry-after")) || 20;
+      groqCooldown.set(m.id, Date.now() + Math.min(wait, 120) * 1000);
+    }
     if (!r.ok) { errors.push(`${m.id} HTTP ${r.status}`); continue; } // quota atteint → modèle suivant
-    const j = await r.json();
-    const out = j.choices?.[0]?.message?.content;
+    const j = await r.json().catch(() => null);
+    const out = j?.choices?.[0]?.message?.content;
     if (out && out.trim()) return out;
     errors.push(`${m.id} réponse vide`);
   }
@@ -129,7 +143,8 @@ async function callGemini(messages, key, opts = {}) {
         systemInstruction: { parts: [{ text: messages[0].content }] },
         contents: [{ role: "user", parts: [{ text: messages[1].content }] }],
         generationConfig: { temperature: opts.json ? 0 : 0.2, ...(opts.json ? { responseMimeType: "application/json" } : {}) }
-      })
+      }),
+      signal: AbortSignal.timeout(30000)
     }
   );
   if (!r.ok) throw new Error(`Gemini HTTP ${r.status}`);
@@ -192,6 +207,8 @@ const DD_SYSTEM = `Tu es un correcteur expert en grammaire et orthographe franç
 Tu classes des étiquettes dans des catégories pour un exercice Projet Voltaire. La justesse est la priorité absolue.
 Pour CHAQUE étiquette, applique un test concret et explicite dans ta tête (ex. genre : « un X » / « une X » et vérifier dans le dictionnaire ; nature : remplacer par un autre mot ; accord : mettre au pluriel / au féminin), en te méfiant des pièges classiques (ex. « espèce », « orbite », « éloge », « pétale », « oasis », « emploi », « astérisque », « effluve »…).
 IMPORTANT : en grammaire, presque tout nom a un pluriel écrit, même abstrait ou indénombrable (une faim → des faims, le pain → des pains). Quand la catégorie parle d'orthographe (pluriel, féminin, terminaison), raisonne sur la FORME ÉCRITE du mot, jamais sur le sens.
+MOTS À DOUBLE SENS : certains noms changent de genre ou de pluriel selon le sens (un/une livre, mode, tour, poste, vase, moule, manche, voile, somme, mémoire, critique, page, solde, physique, aide, garde, crêpe ; des lieux/lieus, aïeux/aïeuls, cieux/ciels, idéaux/idéals, travaux/travails). Pour eux, choisis le sens indiqué par la phrase, la consigne ou le rappel de règle du site ; sans indice, prends le sens le plus courant.
+Si une étiquette contient un mot souligné, c'est CE mot qu'il faut analyser dans la phrase.
 Tu réponds UNIQUEMENT en JSON valide, sans texte autour.`;
 
 const DD_FORMAT = `Format JSON exact :
@@ -234,97 +251,127 @@ function describe(ex) {
   const labels = ex.etiquettes || [], cats = ex.categories || [];
   return [
     `Consigne : ${ex.consigne}`,
-    labels.length ? `Étiquettes à classer (${labels.length}) : ${labels.map(l => `« ${l} »`).join(", ")}` : `Contenu brut (étiquettes puis catégories) :\n${ex.contenu}`,
+    labels.length ? `Étiquettes à classer (${labels.length}) : ${labels.map(l => `« ${l} »${ex.soulignes?.[l]?.length ? ` (mot souligné : « ${ex.soulignes[l].join(" » « ")} »)` : ""}`).join(", ")}` : `Contenu brut (étiquettes puis catégories) :\n${ex.contenu}`,
     cats.length ? `Catégories (dans l'ordre) : ${cats.map(c => `« ${c} »`).join(", ")}` : "",
     ex.coupDePouce ? `Rappel de règle affiché par le site :\n${ex.coupDePouce.slice(0, 700)}` : ""
   ].filter(Boolean).join("\n\n");
 }
 
-// Règles d'orthographe 100 % sûres : appliquées sans IA (instantané et sans erreur).
-const RULES = [
-  {
-    // « Noms qui ne changent pas au pluriel » / « Noms qui changent au pluriel (S ou X) »
-    // Seuls les noms terminés par -s, -x ou -z ne changent pas (un gaz → des gaz ; une faim → des faims).
-    match: (cats) => {
-      const same = cats.find(c => /ne change\w* pas/i.test(c));
-      const diff = cats.find(c => c !== same && /change/i.test(c) && /pluriel/i.test(c));
-      return cats.length === 2 && same && diff && /pluriel/i.test(same) ? { same, diff } : null;
-    },
-    solve: (labels, { same, diff }) => ({
-      categories: [
-        { nom: same, elements: labels.filter(l => /[sxz]$/i.test(l.trim())) },
-        { nom: diff, elements: labels.filter(l => !/[sxz]$/i.test(l.trim())) }
-      ],
-      pourquoi: "Les noms finis par -s, -x ou -z ne changent pas au pluriel ; les autres prennent un s ou un x.",
-      exemple: "un gaz → des gaz ; une faim → des faims ; un dîner → des dîners."
-    })
-  },
-  {
-    // « Pluriel en -S » / « Pluriel en -X » (/ « -AUX »…) : on écrit le pluriel de chaque nom.
-    match: (cats) => {
-      const ends = cats.map(c => (String(c).match(/en\s*[-–—]\s*([a-zàâéèêîôûç]+)/i) || [])[1]);
-      return cats.length >= 2 && ends.every(Boolean) && cats.some(c => /pluriel/i.test(c)) ? ends.map(e => norm(e)) : null;
-    },
-    solve: (labels, ends, cats) => {
-      const pick = l => {
-        const p = norm(pluriel(l)).replace(/ /g, "");
-        const hits = ends.map((e, i) => [e, i]).filter(([e]) => p.endsWith(e)).sort((a, b) => b[0].length - a[0].length);
-        return hits.length ? hits[0][1] : -1;
-      };
-      const where = labels.map(pick);
-      if (where.includes(-1)) return null;
-      const groups = cats.map((c, i) => labels.filter((l, j) => where[j] === i));
-      const say = g => g.slice(0, 3).map(l => "des " + pluriel(l).toLowerCase()).join(", ");
-      return {
-        categories: cats.map((nom, i) => ({ nom, elements: groups[i] })),
-        pourquoi: "On écrit " + groups.map((g, i) => g.length ? `${say(g)} (${ends[i]})` : "").filter(Boolean).join(" ; ") + ".",
-        exemple: "un rideau → des rideaux ; un pneu → des pneus ; un bijou → des bijoux ; un clou → des clous."
-      };
-    }
-  }
-];
-
+// ---------- Règles sûres (sans IA : instantané et sans erreur) ----------
 // Pluriel écrit d'un nom (règles + exceptions du Bescherelle). Pour un nom composé, on regarde le dernier mot.
 const PL_EXC = {
   x: ["bijou", "caillou", "chou", "genou", "hibou", "joujou", "pou", "ripou",
       "bail", "corail", "email", "soupirail", "travail", "vantail", "vitrail", "fermail", "ventail"],
-  s: ["bleu", "pneu", "emeu", "enfeu", "landau", "sarrau", "restau", "lieu-poisson",
-      "bal", "carnaval", "chacal", "festival", "recital", "regal", "cal", "narval", "cerémonial", "ceremonial", "choral", "pal", "santal", "serval", "aval"]
+  s: ["bleu", "pneu", "emeu", "enfeu", "landau", "sarrau", "restau", "pneu",
+      "bal", "carnaval", "chacal", "festival", "recital", "regal", "cal", "narval", "ceremonial", "choral",
+      "pal", "santal", "serval", "aval", "cantal", "etal"]
 };
-function pluriel(word) {
+const PL_IRR = { oeil: "yeux", ciel: "cieux", aieul: "aïeux", monsieur: "messieurs", madame: "mesdames", mademoiselle: "mesdemoiselles", bonhomme: "bonshommes" };
+// Mots à double pluriel selon le sens : on ne tranche que si le coup de pouce du site le dit.
+const PL_AMBIG = ["ideal", "lieu", "aieul", "val", "etal", "ail"];
+const key1 = w => norm(String(w).replace(/œ/g, "oe").replace(/Œ/g, "Oe").replace(/æ/g, "ae").replace(/Æ/g, "Ae")).replace(/ /g, "");
+
+// Exceptions lues dans le coup de pouce du site : « bal(s) », « bijou(x) », « cheval/chevaux ».
+function hintsFrom(text = "") {
+  const h = new Map();
+  for (const m of text.matchAll(/([A-Za-zÀ-ÿœæ'-]+)\((s|x)\)/g)) h.set(key1(m[1]), m[1] + m[2]);
+  for (const m of text.matchAll(/([A-Za-zÀ-ÿœæ'-]+)\s*\/\s*([A-Za-zÀ-ÿœæ'-]+)/g)) h.set(key1(m[1]), m[2]);
+  return h;
+}
+
+// Renvoie le pluriel, ou null si le mot est ambigu et que rien ne permet de trancher.
+function pluriel(word, hints = new Map()) {
   const w = String(word).trim();
   const last = w.split(/[-\s]/).pop();
-  const k = norm(last).replace(/ /g, "");
-  const IRR = { oeil: "yeux", ciel: "cieux", aieul: "aïeux" };
-  if (IRR[k]) return w.slice(0, w.length - last.length) + IRR[k];
+  const pre = w.slice(0, w.length - last.length);
+  const k = key1(last);
+  if (hints.has(k)) return pre + hints.get(k).toLowerCase().replace(/^./, c => last[0] === last[0].toUpperCase() ? c.toUpperCase() : c);
+  if (PL_AMBIG.includes(k)) return null;
+  if (PL_IRR[k]) return pre + PL_IRR[k];
   if (/[sxz]$/.test(k)) return w;
   if (PL_EXC.s.includes(k)) return w + "s";
-  if (PL_EXC.x.includes(k)) return /(ail)$/.test(k) ? w.replace(/ail$/i, "aux") : w + "x";
+  if (PL_EXC.x.includes(k)) return /ail$/.test(k) ? w.replace(/ail$/i, "aux") : w + "x";
   if (/(eau|au|eu)$/.test(k)) return w + "x";
   if (/al$/.test(k)) return w.replace(/al$/i, "aux");
   return w + "s";
 }
 
-function ruleBased(labels, cats) {
-  if (!labels.length || !cats.length) return null;
-  for (const [i, r] of RULES.entries()) {
-    const m = r.match(cats);
-    if (!m) continue;
-    const d = r.solve(labels, m, cats);
-    if (!d) continue;
-    if (i === 0) {
-      const ex = labels.filter(l => /[sxz]$/i.test(l.trim())).slice(0, 2);
-      const other = labels.filter(l => !/[sxz]$/i.test(l.trim())).slice(0, 2);
-      if (ex.length && other.length) d.pourquoi = `« ${ex.join(" », « ")} » finissent déjà par -s, -x ou -z, donc ne changent pas ; « ${other.join(" », « ")} » prennent un s ou un x.`;
-    }
-    d.verifie = true;
-    return d;
+// Classement « pluriel » : catégories du type « Pluriel en -S / -X / -AUX », « ne changent pas », « changent (S ou X) ».
+function rulePluriel(labels, cats, cdp) {
+  if (!cats.some(c => /pluriel/i.test(c))) return null;
+  const types = cats.map(c => {
+    if (/ne change\w* pas|invariable|m[êe]me forme|identique/i.test(c)) return { t: "inv" };
+    const m = String(c).match(/en\s*[-–—]\s*([a-zàâéèêîôûç]+)\b/i);
+    if (m && !/ou\s*[xs]\b/i.test(c)) return { t: "end", e: key1(m[1]) };
+    if (/change/i.test(c)) return { t: "chg" };
+    return null;
+  });
+  if (types.some(t => !t)) return null;
+  const hints = hintsFrom(cdp);
+  const plur = labels.map(l => pluriel(l, hints));
+  if (plur.some(p => !p)) return null;
+  const hasInv = types.some(t => t.t === "inv");
+  if (hasInv && labels.some(l => /[-\s]/.test(l.trim()))) return null; // noms composés : trop de cas particuliers
+  const where = labels.map((l, i) => {
+    const p = key1(plur[i]), inv = p === key1(l);
+    if (inv && hasInv) return types.findIndex(t => t.t === "inv");
+    const ends = types.map((t, j) => [t, j]).filter(([t]) => t.t === "end" && p.endsWith(t.e)).sort((a, b) => b[0].e.length - a[0].e.length);
+    if (ends.length) return ends[0][1];
+    if (!inv) { const j = types.findIndex(t => t.t === "chg"); if (j >= 0) return j; }
+    return -1;
+  });
+  if (where.includes(-1)) return null;
+  const groups = cats.map((_, i) => labels.filter((_, j) => where[j] === i));
+  const say = (g, i) => {
+    const words = g.slice(0, 3).map(l => "des " + plur[labels.indexOf(l)].toLowerCase());
+    return words.join(", ") + (types[i].t === "inv" ? " (pas de changement)" : "");
+  };
+  return {
+    categories: cats.map((nom, i) => ({ nom, elements: groups[i] })),
+    pourquoi: "On écrit " + groups.map((g, i) => g.length ? say(g, i) : "").filter(Boolean).join(" ; ") + ".",
+    exemple: "un rideau → des rideaux ; un pneu → des pneus ; un bijou → des bijoux ; un cheval → des chevaux ; un gaz → des gaz."
+  };
+}
+
+// COD / COI d'un pronom souligné : le, la, l', les = toujours COD ; lui, leur, y = toujours COI.
+const PRON_COD = ["le", "la", "l", "les"], PRON_COI = ["lui", "leur", "y"];
+function ruleCodCoi(labels, cats, soulignes) {
+  if (cats.length !== 2) return null;
+  const iCod = cats.findIndex(c => /\bCOD\b/.test(c)), iCoi = cats.findIndex(c => /\bCOI\b/.test(c));
+  if (iCod < 0 || iCoi < 0 || iCod === iCoi) return null;
+  const pron = labels.map(l => {
+    const w = soulignes?.[l];
+    if (!w || w.length !== 1) return null;
+    return key1(w[0].replace(/['’]$/, ""));
+  });
+  if (pron.some(p => !p || ![...PRON_COD, ...PRON_COI].includes(p))) return null;
+  const cod = labels.filter((_, i) => PRON_COD.includes(pron[i])), coi = labels.filter((_, i) => PRON_COI.includes(pron[i]));
+  const q = arr => [...new Set(arr)].map(p => `« ${p === "l" ? "l'" : p} »`).join(", ");
+  const parts = [];
+  if (cod.length) parts.push(`${q(pron.filter((p, i) => PRON_COD.includes(p)))} remplace${cod.length > 1 ? "nt" : ""} un complément sans préposition : COD`);
+  if (coi.length) parts.push(`${q(pron.filter((p, i) => PRON_COI.includes(p)))} remplace${coi.length > 1 ? "nt" : ""} un complément introduit par « à » : COI`);
+  const categories = [];
+  categories[iCod] = { nom: cats[iCod], elements: cod };
+  categories[iCoi] = { nom: cats[iCoi], elements: coi };
+  return {
+    categories,
+    pourquoi: parts.join(" ; ") + ".",
+    exemple: "Je **les** regarde (regarder quelqu'un → COD). Je **lui** parle (parler à quelqu'un → COI)."
+  };
+}
+
+function ruleBased(ex) {
+  const labels = ex.etiquettes || [], cats = ex.categories || [];
+  if (labels.length < 1 || cats.length < 2) return null;
+  for (const r of [rulePluriel, ruleCodCoi]) {
+    const d = r === rulePluriel ? r(labels, cats, ex.coupDePouce || "") : r(labels, cats, ex.soulignes);
+    if (d) { d.verifie = true; d.regle = true; return d; }
   }
   return null;
 }
 
 async function askDragDrop(ex) {
-  const sure = ruleBased(ex.etiquettes || [], ex.categories || []);
+  const sure = ruleBased(ex);
   if (sure) return { ok: true, text: JSON.stringify({ dragdrop: sure }) };
   const labels = ex.etiquettes || [], cats = ex.categories || [];
   const base = describe(ex);
@@ -387,9 +434,9 @@ ${DD_FORMAT}`, "high");
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache7", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache8", CACHE_MAX = 400;
 // Les anciens caches peuvent contenir des réponses fausses (ancienne logique) : on les efface.
-chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6"]).catch(() => {});
+chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6", "vcCache7"]).catch(() => {});
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 
