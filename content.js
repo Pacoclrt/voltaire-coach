@@ -5,6 +5,9 @@
 
   // ---------- Extraction ----------
   const NOISE = /^[\s☰×✕✖⋮•·\-–—\/\d★⭐]*$/; // icônes, compteurs « 0 / 5 »…
+  // Marqueurs d'une vraie question : un bouton d'exercice ou le compteur « 1 / 5 ».
+  const EXO_MARK = /^(valider|coup de pouce|il n['’]y a pas de faute)$/i;
+  const PROGRESS = /^\d+\s*\/\s*\d+$/;
   const END_EXO = /^(valider|coup de pouce|il n['’]y a pas de faute|aucune faute|je ne sais pas|suivant|continuer)$/i;
   const NO_FAULT_BTN = /^(il n['’]y a pas de faute|aucune faute)$/i;
 
@@ -46,8 +49,13 @@
       .trim();
   }
 
+  // On n'agit que sur une vraie question (pas sur l'accueil, la sélection de module, etc.).
   function extract() {
     const lines = visibleLines();
+    // Page d'exercice = URL /exercice (certains exercices n'ont ni « Valider » ni « Coup de pouce »).
+    if (!/exercice/i.test(location.pathname) || !lines.some(l => EXO_MARK.test(l) || PROGRESS.test(l))) {
+      return { type: "", consigne: "", kind: "autre", contenu: "", coupDePouce: "", etiquettes: [], categories: [], mots: [], signature: "" };
+    }
     const iEnd = lines.findIndex(l => END_EXO.test(l));
     const exo = lines.slice(0, iEnd >= 0 ? iEnd : lines.length).filter(l => !NOISE.test(l));
 
@@ -57,10 +65,16 @@
       lines.slice(iCdp + 1, iVoir > iCdp ? iVoir : iCdp + 25).filter(l => !NOISE.test(l)).join("\n");
 
     const type = exo[0] || "";
-    const consigne = exo[1] || "";
+    // La consigne peut tenir sur plusieurs lignes (« Si vous voyez une faute…, » / « sinon cliquez sur… »).
+    let consigne = exo[1] || "", i = 2;
+    while (i < exo.length && exo[i].split(" ").length > 3 && (/[,;:]$/.test(consigne) || /^[a-zà-ÿ]/.test(exo[i]))) {
+      consigne += " " + exo[i++];
+    }
     const kind = detectKind(type, consigne, lines);
-    const body = exo.slice(2);
-    const contenu = kind === "faute" || kind === "trouver" ? joinWords(body) : body.join("\n");
+    const body = exo.slice(i);
+    const clickable = kind === "faute" || kind === "trouver";
+    const contenu = clickable ? joinWords(body) : body.join("\n");
+    const mots = clickable ? body.filter(l => l.split(" ").length <= 3) : [];
 
     let etiquettes = [], categories = [];
     if (kind === "glisser") {
@@ -70,7 +84,7 @@
     }
 
     return {
-      type, consigne, kind, contenu, coupDePouce, etiquettes, categories,
+      type, consigne, kind, contenu, coupDePouce, etiquettes, categories, mots,
       boutonPasDeFaute: lines.some(l => NO_FAULT_BTN.test(l)),
       brut: lines.join("\n").slice(0, 4000),
       signature: [type, consigne, contenu].join("|")
@@ -267,7 +281,8 @@
     if (i >= 0 && i < 3) {
       let a = lines.splice(i, 1)[0].replace(/^[-*]\s+/, "").replace(/\*\*/g, "");
       // Juste « 👉 Clique sur « mot » » : on coupe tout ce qui suit le guillemet fermant (correction, parenthèses…).
-      const m = a.match(/^(.*?clique[^«]*«[^»]*»)/i);
+      a = a.replace(/\s*[(—–→].*$/, ""); // retire « (faute → correction …) » éventuel
+      const m = a.match(/^(.*?clique.*«[^»]*»)/i); // garde jusqu'au dernier mot cité (plusieurs mots possibles)
       if (m) a = m[1];
       action = inline(a.trim());
     }
@@ -300,20 +315,25 @@
   const head = ex => `${ex.type}|${ex.consigne}`;
   const keyOf = ex => `${head(ex)}|${[...lineSet(ex)].sort().join("¦")}`;
 
+  // Même question = mêmes lignes exactement (l'ordre peut changer quand on déplace des étiquettes).
+  // Pas de correspondance partielle : sinon une lecture incomplète pendant le chargement
+  // pouvait resservir la réponse d'une ANCIENNE question.
   function findEntry(ex) {
-    const set = lineSet(ex);
-    const h = head(ex) + "|";
-    for (const [k, e] of cache) {
-      // Même question (déplacement d'étiquettes, écran de correction avec du texte en plus) → réutilisée.
-      if (k.startsWith(h) && [...e.lines].every(l => set.has(l))) return e;
-    }
-    return null;
+    return cache.get(keyOf(ex)) || null;
+  }
+
+  // Une question est « prête à envoyer » seulement si elle est entièrement affichée.
+  function complete(ex) {
+    if (!ex.consigne || !ex.contenu) return false;
+    if (ex.kind === "glisser") return ex.etiquettes.length >= 2 && ex.categories.length >= 2;
+    if (ex.kind === "faute" || ex.kind === "trouver") return ex.mots.length >= 2;
+    return true;
   }
 
   function prefetch(ex, force = false) {
-    if (!ex.consigne || !ex.contenu) return null;
     const existing = findEntry(ex);
     if (existing && !(force && existing.status === "error")) return existing;
+    if (!complete(ex)) return null; // page encore en train de charger : on attend le prochain changement
     const key = keyOf(ex);
     const entry = { lines: lineSet(ex), status: "loading", text: "", error: "" };
     cache.set(key, entry);

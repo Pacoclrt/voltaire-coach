@@ -10,39 +10,39 @@ const KIND = {
   faute: {
     desc: `Exercice « Trouver la faute » : la phrase contient AU PLUS une faute. L'élève doit cliquer sur le mot fautif, ou sur le bouton « Il n'y a pas de faute » si la phrase est correcte.`,
     answer: `Commence par une ligne exactement sous l'une de ces formes :
-**👉 Clique sur « MOT »**   (rien d'autre sur cette ligne : ni correction, ni parenthèse)
+**👉 Clique sur « MOT »**   (MOT copié EXACTEMENT tel qu'il apparaît dans la liste des mots cliquables, ex. « d'appel » et pas « appel » ; rien d'autre sur cette ligne)
 ou
 **👉 Clique sur « Il n'y a pas de faute »**
-Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
-Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum) qui justifie CETTE réponse avec les mots MÊMES de l'exercice (ex. « On dit un musée, au masculin. » ou « « leur » se rapporte à « ils », donc il s'accorde. »). INTERDIT : les règles générales, les « en général », « souvent », « sauf exceptions » et les listes de terminaisons. N'écris que ce qui est vrai à coup sûr.
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte et parfaitement correcte (pas celle de l'exercice) qui utilise le même mot ou la même construction, avec ce mot en gras.
 Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   },
   glisser: {
     desc: `Exercice « Cliquer / Déposer » : l'élève doit placer chaque étiquette dans la bonne catégorie (les catégories sont en général les dernières lignes du contenu).`,
     answer: `Commence par **👉 Classement :** puis une ligne par catégorie sous forme de liste : - **Catégorie** : étiquette 1, étiquette 2…
-Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
-Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum) qui justifie CETTE réponse avec les mots MÊMES de l'exercice (ex. « On dit un musée, au masculin. » ou « « leur » se rapporte à « ils », donc il s'accorde. »). INTERDIT : les règles générales, les « en général », « souvent », « sauf exceptions » et les listes de terminaisons. N'écris que ce qui est vrai à coup sûr.
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte et parfaitement correcte (pas celle de l'exercice) qui utilise le même mot ou la même construction, avec ce mot en gras.
 Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   },
   trouver: {
     desc: `Exercice « Trouver / Cliquer sur les mots » : l'élève doit cliquer sur tous les mots de la phrase qui correspondent à la consigne (par ex. tous les noms).`,
-    answer: `Commence par **👉 Mots à cliquer :** suivi de la liste des mots dans l'ordre de la phrase (ou « aucun »).
-Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
-Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+    answer: `Commence par une ligne exactement sous la forme **👉 Clique sur « MOT1 », « MOT2 »** (les mots à cliquer, dans l'ordre de la phrase, copiés tels qu'ils apparaissent dans la liste des mots cliquables).
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum) qui justifie CETTE réponse avec les mots MÊMES de l'exercice (ex. « On dit un musée, au masculin. » ou « « leur » se rapporte à « ils », donc il s'accorde. »). INTERDIT : les règles générales, les « en général », « souvent », « sauf exceptions » et les listes de terminaisons. N'écris que ce qui est vrai à coup sûr.
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte et parfaitement correcte (pas celle de l'exercice) qui utilise le même mot ou la même construction, avec ce mot en gras.
 Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   },
   completer: {
     desc: `Exercice à compléter : l'élève doit écrire ou choisir la bonne forme.`,
     answer: `Commence par **👉 Réponse :** suivie de la ou des bonnes formes en gras.
-Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
-Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum) qui justifie CETTE réponse avec les mots MÊMES de l'exercice (ex. « On dit un musée, au masculin. » ou « « leur » se rapporte à « ils », donc il s'accorde. »). INTERDIT : les règles générales, les « en général », « souvent », « sauf exceptions » et les listes de terminaisons. N'écris que ce qui est vrai à coup sûr.
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte et parfaitement correcte (pas celle de l'exercice) qui utilise le même mot ou la même construction, avec ce mot en gras.
 Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   },
   autre: {
     desc: `Type d'exercice non reconnu : déduis-le de la consigne.`,
     answer: `Commence par **👉 Réponse :** suivie de la réponse complète en gras.
-Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
-Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum) qui justifie CETTE réponse avec les mots MÊMES de l'exercice (ex. « On dit un musée, au masculin. » ou « « leur » se rapporte à « ils », donc il s'accorde. »). INTERDIT : les règles générales, les « en général », « souvent », « sauf exceptions » et les listes de terminaisons. N'écris que ce qui est vrai à coup sûr.
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte et parfaitement correcte (pas celle de l'exercice) qui utilise le même mot ou la même construction, avec ce mot en gras.
 Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   }
 };
@@ -55,6 +55,7 @@ function buildUser(ex) {
     `Consigne : ${ex.consigne || "inconnue"}`,
     `Contenu de l'exercice :\n${ex.contenu || "(vide)"}`
   ];
+  if (ex.mots?.length) parts.push(`Mots cliquables, dans l'ordre : ${ex.mots.map(m => `« ${m} »`).join(" ")}`);
   if (ex.kind === "faute") parts.push(`Bouton « Il n'y a pas de faute » présent : ${ex.boutonPasDeFaute ? "oui" : "non"}`);
   if (ex.coupDePouce) parts.push(`Coup de pouce affiché par le site :\n${ex.coupDePouce.slice(0, 700)}`);
   if (!ex.contenu || ex.contenu.length < 5) parts.push(`Texte brut de la page (secours) :\n${ex.brut}`);
@@ -163,11 +164,24 @@ async function complete(messages, opts = {}) {
   throw new Error(errors.join(" · ") || "Aucune réponse de l'IA.");
 }
 
+// Remplace chaque mot cité dans « 👉 Clique sur « … » » par le mot cliquable exact de la page
+// (ex. « appel » → « d'appel », « rangés » → « rangés. »).
+function fixAction(text, mots) {
+  if (!mots?.length) return text;
+  const clean = w => norm(w).replace(/^(d|l|j|m|n|s|t|c|qu) /, "");
+  return text.replace(/^(.*👉[^\n]*)$/m, line => line.replace(/«\s*([^»]+?)\s*»/g, (all, w) => {
+    if (/il n.?y a pas de faute/i.test(w)) return all;
+    const exact = mots.find(m => norm(m) === norm(w));
+    const loose = exact || mots.find(m => clean(m) === clean(w)) || mots.find(m => norm(m).includes(norm(w)));
+    return loose ? `« ${loose.replace(/[.,;:!?…]+$/, "")} »` : all;
+  }));
+}
+
 async function ask(ex) {
   try {
     if (ex.kind === "glisser") return await askDragDrop(ex);
     const text = await complete([{ role: "system", content: SYSTEM }, { role: "user", content: buildUser(ex) }]);
-    return { ok: true, text };
+    return { ok: true, text: fixAction(text, ex.mots) };
   } catch (e) {
     return { ok: false, error: e.message };
   }
@@ -180,7 +194,7 @@ Pour CHAQUE étiquette, applique un test concret et explicite dans ta tête (ex.
 Tu réponds UNIQUEMENT en JSON valide, sans texte autour.`;
 
 const DD_FORMAT = `Format JSON exact :
-{"categories":[{"nom":"<nom exact de la catégorie>","elements":["<étiquette>", "..."]}],"pourquoi":"<UNE phrase très simple, 15 mots max>","exemple":"<une autre phrase courte qui illustre la règle>"}
+{"categories":[{"nom":"<nom exact de la catégorie>","elements":["<étiquette>", "..."]}],"pourquoi":"<UNE phrase simple, 20 mots max, qui justifie le classement avec les étiquettes MÊMES (ex. On dit un musée mais une pitié, une difficulté). Jamais de règle générale, de « en général » ni d'exception inventée>","exemple":"<une autre phrase courte et parfaitement correcte avec une des étiquettes>"}
 Règles : chaque étiquette apparaît exactement une fois ; garde l'orthographe exacte des étiquettes et des catégories ; garde l'ordre des catégories donné.`;
 
 const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -228,57 +242,51 @@ function describe(ex) {
 async function askDragDrop(ex) {
   const labels = ex.etiquettes || [], cats = ex.categories || [];
   const base = describe(ex);
-  const run = async (prompt, effort) =>
-    parseJSON(await complete([{ role: "system", content: DD_SYSTEM }, { role: "user", content: prompt }], { json: true, effort }));
+  const run = async (prompt, effort) => {
+    try {
+      return parseJSON(await complete([{ role: "system", content: DD_SYSTEM }, { role: "user", content: prompt }], { json: true, effort }));
+    } catch { return null; }
+  };
+  const valid = d => d && !checkPlacement(d, labels, cats).length;
 
-  // Passe 1 : classement réfléchi.
-  const first = await run(`${base}\n\n${DD_FORMAT}`, "medium");
+  // Passes 1 et 2 EN PARALLÈLE (plus rapide) et indépendantes : deux méthodes différentes.
+  const [a, b] = await Promise.all([
+    run(`${base}\n\n${DD_FORMAT}`, "medium"),
+    run(`${base}
 
-  // Passe 2 : double vérification indépendante, étiquette par étiquette.
-  const issues1 = checkPlacement(first, labels, cats);
-  const second = await run(`${base}
+Méthode imposée : traite les étiquettes UNE PAR UNE. Pour chacune, écris mentalement le test (ex. « un … » / « une … », « des … », remplacement) et vérifie l'usage correct en français standard, sans te fier à l'intuition ni à la terminaison du mot.
+${DD_FORMAT}`, "medium")
+  ]);
 
-Un premier correcteur propose ce classement :
-${JSON.stringify(first?.categories || [])}
-${issues1.length ? `Problèmes détectés automatiquement : ${issues1.join(" ; ")}.` : ""}
+  let final, verified = false;
+  if (valid(a) && valid(b)) {
+    const pa = placementOf(a), pb = placementOf(b);
+    const disputed = labels.filter(l => pa.get(norm(l)) !== pb.get(norm(l)));
+    if (!disputed.length) {
+      final = a; verified = true; // les deux passes indépendantes sont d'accord
+    } else {
+      // Passe 3 (seulement si désaccord) : arbitrage approfondi sur les étiquettes contestées.
+      const c = await run(`${base}
 
-Vérifie CHAQUE étiquette une par une, indépendamment de cette proposition, avec un test concret. Corrige toute erreur.
-Renvoie le classement final complet.
+Deux correcteurs indépendants ne sont pas d'accord sur : ${disputed.map(l => `« ${l} » (${pa.get(norm(l))} ou ${pb.get(norm(l))} ?)`).join(", ")}.
+Pour chacune, fais le test le plus fiable possible et tranche avec certitude. Classe ensuite TOUTES les étiquettes.
 ${DD_FORMAT}`, "high");
-
-  const verified = !!second && !checkPlacement(second, labels, cats).length;
-  let final = verified ? second : first;
-
-  // Passe 3 (seulement si désaccord) : arbitrage ciblé sur les étiquettes contestées, vote à la majorité.
-  if (first && second && final === second) {
-    const p1 = placementOf(first), p2 = placementOf(second);
-    const disputed = labels.filter(l => p1.get(norm(l)) !== p2.get(norm(l)));
-    if (disputed.length) {
-      const third = await run(`${base}
-
-Deux correcteurs ne sont pas d'accord sur ces étiquettes : ${disputed.map(l => `« ${l} »`).join(", ")}.
-Pour chacune, fais le test le plus fiable et tranche. Classe ensuite TOUTES les étiquettes.
-${DD_FORMAT}`, "high");
-      if (third && !checkPlacement(third, labels, cats).length) {
-        const p3 = placementOf(third);
-        // Vote : pour chaque étiquette contestée, la catégorie majoritaire parmi les 3 passes.
-        const vote = new Map();
-        for (const l of labels) {
-          const k = norm(l), votes = [p1.get(k), p2.get(k), p3.get(k)];
-          vote.set(k, votes.find(v => votes.filter(x => x === v).length >= 2) || p3.get(k));
-        }
-        final = {
-          ...third,
-          categories: third.categories.map(c => ({
-            nom: c.nom,
-            elements: labels.filter(l => vote.get(norm(l)) === norm(c.nom))
-          }))
-        };
-      }
+      if (valid(c)) {
+        const pc = placementOf(c);
+        // Vote à la majorité sur chaque étiquette ; l'arbitre décide en cas d'égalité.
+        const vote = new Map(labels.map(l => {
+          const k = norm(l), v = [pa.get(k), pb.get(k), pc.get(k)];
+          return [k, v.find(x => v.filter(y => y === x).length >= 2) || pc.get(k)];
+        }));
+        final = { ...c, categories: c.categories.map(cat => ({ nom: cat.nom, elements: labels.filter(l => vote.get(norm(l)) === norm(cat.nom)) })) };
+        verified = true;
+      } else final = a;
     }
+  } else {
+    final = valid(a) ? a : valid(b) ? b : (a || b);
   }
 
-  if (!final || checkPlacement(final, [], []).length) throw new Error("Classement impossible à lire, réessaie.");
+  if (!final || !Array.isArray(final.categories)) throw new Error("Classement impossible à lire, réessaie.");
   // Remet les noms de catégories exacts de la page et l'ordre d'origine.
   if (cats.length) {
     final.categories = cats.map(nom => {
@@ -293,7 +301,9 @@ ${DD_FORMAT}`, "high");
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache4", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache5", CACHE_MAX = 400;
+// Les anciens caches peuvent contenir des réponses fausses (ancienne logique) : on les efface.
+chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4"]).catch(() => {});
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 
