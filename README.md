@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-2.0.0-facc15">
+  <img alt="Version" src="https://img.shields.io/badge/version-3.0.0-facc15">
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome-extension-4285F4?logo=googlechrome&logoColor=white">
   <img alt="Groq" src="https://img.shields.io/badge/IA-Groq%20(gratuit)-f55036">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e">
@@ -80,6 +80,13 @@ La bulle tourne pendant l'analyse, puis affiche un **point vert** quand la répo
 - **Trouver les mots** (ex. trouver les noms) : la liste des mots à cliquer.
 
 ---
+
+## ✨ Nouveautés v3
+
+- **Tous les exercices reconnus**, y compris « Cliquer sur la préposition » (sans bouton « Valider »).
+- **Des « pourquoi » exacts** : l'explication s'appuie sur les mots de la phrase, plus de règles générales inventées.
+- **Plus rapide** : la réponse est souvent prête avant même d'ouvrir le menu (≈ 1 s sinon, ≈ 2,5 s pour un glisser-déposer vérifié deux fois).
+- **Mots exacts** : « d'appel » et pas « appel », pour cliquer sans hésiter.
 
 ## 🔄 Mettre à jour
 
