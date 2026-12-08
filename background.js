@@ -258,20 +258,67 @@ const RULES = [
       pourquoi: "Les noms finis par -s, -x ou -z ne changent pas au pluriel ; les autres prennent un s ou un x.",
       exemple: "un gaz → des gaz ; une faim → des faims ; un dîner → des dîners."
     })
+  },
+  {
+    // « Pluriel en -S » / « Pluriel en -X » (/ « -AUX »…) : on écrit le pluriel de chaque nom.
+    match: (cats) => {
+      const ends = cats.map(c => (String(c).match(/en\s*[-–—]\s*([a-zàâéèêîôûç]+)/i) || [])[1]);
+      return cats.length >= 2 && ends.every(Boolean) && cats.some(c => /pluriel/i.test(c)) ? ends.map(e => norm(e)) : null;
+    },
+    solve: (labels, ends, cats) => {
+      const pick = l => {
+        const p = norm(pluriel(l)).replace(/ /g, "");
+        const hits = ends.map((e, i) => [e, i]).filter(([e]) => p.endsWith(e)).sort((a, b) => b[0].length - a[0].length);
+        return hits.length ? hits[0][1] : -1;
+      };
+      const where = labels.map(pick);
+      if (where.includes(-1)) return null;
+      const groups = cats.map((c, i) => labels.filter((l, j) => where[j] === i));
+      const say = g => g.slice(0, 3).map(l => "des " + pluriel(l).toLowerCase()).join(", ");
+      return {
+        categories: cats.map((nom, i) => ({ nom, elements: groups[i] })),
+        pourquoi: "On écrit " + groups.map((g, i) => g.length ? `${say(g)} (${ends[i]})` : "").filter(Boolean).join(" ; ") + ".",
+        exemple: "un rideau → des rideaux ; un pneu → des pneus ; un bijou → des bijoux ; un clou → des clous."
+      };
+    }
   }
 ];
 
+// Pluriel écrit d'un nom (règles + exceptions du Bescherelle). Pour un nom composé, on regarde le dernier mot.
+const PL_EXC = {
+  x: ["bijou", "caillou", "chou", "genou", "hibou", "joujou", "pou", "ripou",
+      "bail", "corail", "email", "soupirail", "travail", "vantail", "vitrail", "fermail", "ventail"],
+  s: ["bleu", "pneu", "emeu", "enfeu", "landau", "sarrau", "restau", "lieu-poisson",
+      "bal", "carnaval", "chacal", "festival", "recital", "regal", "cal", "narval", "cerémonial", "ceremonial", "choral", "pal", "santal", "serval", "aval"]
+};
+function pluriel(word) {
+  const w = String(word).trim();
+  const last = w.split(/[-\s]/).pop();
+  const k = norm(last).replace(/ /g, "");
+  const IRR = { oeil: "yeux", ciel: "cieux", aieul: "aïeux" };
+  if (IRR[k]) return w.slice(0, w.length - last.length) + IRR[k];
+  if (/[sxz]$/.test(k)) return w;
+  if (PL_EXC.s.includes(k)) return w + "s";
+  if (PL_EXC.x.includes(k)) return /(ail)$/.test(k) ? w.replace(/ail$/i, "aux") : w + "x";
+  if (/(eau|au|eu)$/.test(k)) return w + "x";
+  if (/al$/.test(k)) return w.replace(/al$/i, "aux");
+  return w + "s";
+}
+
 function ruleBased(labels, cats) {
-  for (const r of RULES) {
+  if (!labels.length || !cats.length) return null;
+  for (const [i, r] of RULES.entries()) {
     const m = r.match(cats);
-    if (m) {
-      const d = r.solve(labels, m);
+    if (!m) continue;
+    const d = r.solve(labels, m, cats);
+    if (!d) continue;
+    if (i === 0) {
       const ex = labels.filter(l => /[sxz]$/i.test(l.trim())).slice(0, 2);
       const other = labels.filter(l => !/[sxz]$/i.test(l.trim())).slice(0, 2);
       if (ex.length && other.length) d.pourquoi = `« ${ex.join(" », « ")} » finissent déjà par -s, -x ou -z, donc ne changent pas ; « ${other.join(" », « ")} » prennent un s ou un x.`;
-      d.verifie = true;
-      return d;
     }
+    d.verifie = true;
+    return d;
   }
   return null;
 }
@@ -340,9 +387,9 @@ ${DD_FORMAT}`, "high");
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache6", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache7", CACHE_MAX = 400;
 // Les anciens caches peuvent contenir des réponses fausses (ancienne logique) : on les efface.
-chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5"]).catch(() => {});
+chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6"]).catch(() => {});
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 
