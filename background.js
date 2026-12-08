@@ -269,12 +269,16 @@ const PL_EXC = {
 const PL_IRR = { oeil: "yeux", ciel: "cieux", aieul: "aïeux", monsieur: "messieurs", madame: "mesdames", mademoiselle: "mesdemoiselles", bonhomme: "bonshommes" };
 // Mots à double pluriel selon le sens : on ne tranche que si le coup de pouce du site le dit.
 const PL_AMBIG = ["ideal", "lieu", "aieul", "val", "etal", "ail"];
+const DASH = /[\s\-\u2010-\u2015]/; // tirets du site : « Démonte‑pneu » utilise U+2011
 const key1 = w => norm(String(w).replace(/œ/g, "oe").replace(/Œ/g, "Oe").replace(/æ/g, "ae").replace(/Æ/g, "Ae")).replace(/ /g, "");
 
 // Exceptions lues dans le coup de pouce du site : « bal(s) », « bijou(x) », « cheval/chevaux ».
 function hintsFrom(text = "") {
   const h = new Map();
-  for (const m of text.matchAll(/([A-Za-zÀ-ÿœæ'-]+)\((s|x)\)/g)) h.set(key1(m[1]), m[1] + m[2]);
+  for (const m of text.matchAll(/([A-Za-zÀ-ÿœæ'\-\u2010-\u2015]+)\((s|x)\)(\s*\([^)]*\))?/g)) {
+    if (m[3]) continue; // « lieu(s) (le poisson) » : exception liée à un sens précis → pas de certitude
+    h.set(key1(m[1]), m[1] + m[2]);
+  }
   for (const m of text.matchAll(/([A-Za-zÀ-ÿœæ'-]+)\s*\/\s*([A-Za-zÀ-ÿœæ'-]+)/g)) h.set(key1(m[1]), m[2]);
   return h;
 }
@@ -282,7 +286,7 @@ function hintsFrom(text = "") {
 // Renvoie le pluriel, ou null si le mot est ambigu et que rien ne permet de trancher.
 function pluriel(word, hints = new Map()) {
   const w = String(word).trim();
-  const last = w.split(/[-\s]/).pop();
+  const last = w.split(DASH).pop();
   const pre = w.slice(0, w.length - last.length);
   const k = key1(last);
   if (hints.has(k)) return pre + hints.get(k).toLowerCase().replace(/^./, c => last[0] === last[0].toUpperCase() ? c.toUpperCase() : c);
@@ -301,8 +305,8 @@ function rulePluriel(labels, cats, cdp) {
   if (!cats.some(c => /pluriel/i.test(c))) return null;
   const types = cats.map(c => {
     if (/ne change\w* pas|invariable|m[êe]me forme|identique/i.test(c)) return { t: "inv" };
-    const m = String(c).match(/en\s*[-–—]\s*([a-zàâéèêîôûç]+)\b/i);
-    if (m && !/ou\s*[xs]\b/i.test(c)) return { t: "end", e: key1(m[1]) };
+    const m = String(c).match(/en\s*[-\u2010-\u2015]\s*([a-zàâéèêîôûç]+)\b/i);
+    if (m && !/\bou\s+[xs]\b/i.test(c)) return { t: "end", e: key1(m[1]) };
     if (/change/i.test(c)) return { t: "chg" };
     return null;
   });
@@ -311,7 +315,7 @@ function rulePluriel(labels, cats, cdp) {
   const plur = labels.map(l => pluriel(l, hints));
   if (plur.some(p => !p)) return null;
   const hasInv = types.some(t => t.t === "inv");
-  if (hasInv && labels.some(l => /[-\s]/.test(l.trim()))) return null; // noms composés : trop de cas particuliers
+  if (hasInv && labels.some(l => DASH.test(l.trim()))) return null; // noms composés : trop de cas particuliers
   const where = labels.map((l, i) => {
     const p = key1(plur[i]), inv = p === key1(l);
     if (inv && hasInv) return types.findIndex(t => t.t === "inv");
@@ -434,9 +438,9 @@ ${DD_FORMAT}`, "high");
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache8", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache9", CACHE_MAX = 400;
 // Les anciens caches peuvent contenir des réponses fausses (ancienne logique) : on les efface.
-chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6", "vcCache7"]).catch(() => {});
+chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6", "vcCache7", "vcCache8"]).catch(() => {});
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 

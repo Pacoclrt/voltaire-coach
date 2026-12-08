@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Voltaire Coach",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Projet Voltaire : la réponse expliquée à chaque question, préparée automatiquement.",
   "permissions": ["storage"],
   "host_permissions": [
