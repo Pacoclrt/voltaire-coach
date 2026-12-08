@@ -35,14 +35,7 @@ Puis explique en 2-4 phrases comment on les reconnaît (et pourquoi les mots pi�
   }
 };
 
-const HINT = {
-  hint1: `Donne UN INDICE : rappelle en 2-3 phrases la règle ou la notion utile pour cet exercice, avec un exemple qui n'est PAS tiré de l'exercice.
-Interdit : donner la réponse, désigner un mot de l'exercice comme juste ou fautif, ou dire s'il y a une faute.`,
-  hint2: `L'élève est encore bloqué. Donne UN INDICE PLUS PRÉCIS : oriente-le vers la partie de l'exercice à examiner et la question à se poser ou le test à faire (ex. remplacer par un autre mot, mettre au féminin, chercher le sujet).
-Interdit : donner la réponse finale. Ne répète pas l'indice précédent.`
-};
-
-function buildUser(ex, level, previousHints = []) {
+function buildUser(ex) {
   const kind = KIND[ex.kind] || KIND.autre;
   const parts = [
     kind.desc,
@@ -53,8 +46,7 @@ function buildUser(ex, level, previousHints = []) {
   if (ex.kind === "faute") parts.push(`Bouton « Il n'y a pas de faute » présent : ${ex.boutonPasDeFaute ? "oui" : "non"}`);
   if (ex.coupDePouce) parts.push(`Coup de pouce affiché par le site :\n${ex.coupDePouce.slice(0, 700)}`);
   if (!ex.contenu || ex.contenu.length < 5) parts.push(`Texte brut de la page (secours) :\n${ex.brut}`);
-  if (previousHints.length) parts.push(`Indices déjà donnés :\n${previousHints.map((h, i) => `${i + 1}. ${h}`).join("\n")}`);
-  parts.push(`\nTA TÂCHE :\n${level === "answer" ? kind.answer : HINT[level] || HINT.hint2}`);
+  parts.push(`\nTA TÂCHE :\n${kind.answer}`);
   return parts.join("\n\n");
 }
 
@@ -123,14 +115,14 @@ async function callGemini(messages, key) {
   return j.candidates?.[0]?.content?.parts?.map(p => p.text).join("");
 }
 
-async function ask(ex, level, previousHints) {
+async function ask(ex) {
   let { provider, groqKey = "", geminiKey = "" } = await chrome.storage.sync.get([
     "provider", "groqKey", "geminiKey"
   ]);
   provider = provider || (groqKey ? "groq" : "pollinations");
   const messages = [
     { role: "system", content: SYSTEM },
-    { role: "user", content: buildUser(ex, level, previousHints) }
+    { role: "user", content: buildUser(ex) }
   ];
 
   // Ordre d'essai : fournisseur choisi, puis les autres disponibles en secours.
@@ -159,7 +151,7 @@ async function ask(ex, level, previousHints) {
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "vc-ask") {
-    ask(msg.exercise, msg.level, msg.previousHints).then(sendResponse);
+    ask(msg.exercise).then(sendResponse);
     return true; // réponse asynchrone
   }
   if (msg?.type === "vc-test-key") {

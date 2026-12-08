@@ -1,4 +1,4 @@
-// Voltaire Coach — content script : extrait l'exercice et affiche le menu d'aide (Indice / Réponse).
+// Voltaire Coach — content script : extrait chaque question, précharge la réponse, l'affiche au clic.
 (() => {
   if (window.__voltaireCoach) return;
   window.__voltaireCoach = true;
@@ -90,7 +90,6 @@
     .ex pre { white-space: pre-wrap; margin: 4px 0 0; font-family: inherit; max-height: 120px; overflow: auto; }
     .btns { display: flex; gap: 8px; padding: 12px 14px 4px; }
     .btns button { flex: 1; padding: 10px 6px; border-radius: 10px; border: 2px solid; cursor: pointer; font-size: 14px; font-weight: 700; }
-    .btns .hint { background: #fef9c3; border-color: #facc15; color: #713f12; }
     .btns .ans { background: #dcfce7; border-color: #22c55e; color: #14532d; }
     .btns button:disabled { opacity: .45; cursor: not-allowed; }
     .out { padding: 0 14px 14px; overflow: auto; }
@@ -118,16 +117,12 @@
   const panel = root.querySelector(".panel");
   const body = root.querySelector(".body");
   root.querySelector(".x").onclick = () => panel.classList.remove("open");
-  fab.onclick = () => { panel.classList.toggle("open"); if (panel.classList.contains("open")) render(true); };
+  fab.onclick = () => { panel.classList.toggle("open"); if (panel.classList.contains("open")) render(); };
 
   const KIND_LABEL = {
     faute: "Trouver la faute", glisser: "Cliquer / Déposer", trouver: "Trouver les mots",
     completer: "Compléter", autre: "Exercice"
   };
-  const MAX_HINTS = 2;
-
-  // État de l'exercice courant : indices obtenus + réponse éventuelle.
-  let state = { signature: null, hints: [], answer: null, loading: null };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function md(s) {
@@ -151,7 +146,7 @@
   let hasKey = true;
   const refreshKey = () => chrome.storage?.sync?.get("groqKey").then(v => {
     const k = !!v?.groqKey;
-    if (k !== hasKey) { hasKey = k; if (panel.classList.contains("open")) render(false); }
+    if (k !== hasKey) { hasKey = k; if (panel.classList.contains("open")) render(); }
   }).catch(() => {});
   refreshKey();
   chrome.storage?.onChanged?.addListener(refreshKey);
@@ -171,26 +166,67 @@
     if (!key) return;
     msg.textContent = " Vérification…";
     const r = await chrome.runtime.sendMessage({ type: "vc-test-key", key }).catch(() => null);
-    if (r?.ok) { await chrome.storage.sync.set({ groqKey: key }); hasKey = true; render(false); }
+    if (r?.ok) { await chrome.storage.sync.set({ groqKey: key }); hasKey = true; render(); }
     else msg.textContent = ` ✗ ${r?.error || "clé refusée"}`;
   }
 
-  function render(refresh) {
-    const ex = extract();
-    if (refresh && ex.signature !== state.signature) state = { signature: ex.signature, hints: [], answer: null, loading: null };
+  // ---------- Préchargement ----------
+  // Dès qu'une nouvelle question s'affiche : 1) consigne, 2) phrase / éléments, 3) requête IA en arrière-plan.
+  // Un clic sur « Réponse » affiche alors le résultat instantanément.
+  const cache = new Map(); // clé → { lines:Set, status:"loading"|"ok"|"err", text, error, promise }
 
+  // Les étiquettes d'un « Cliquer / Déposer » changent d'ordre quand on les déplace :
+  // on compare donc des ensembles de lignes, pas l'ordre.
+  const lineSet = ex => new Set(ex.contenu.split(/\n/).map(l => l.trim()).filter(Boolean));
+  const head = ex => `${ex.type}|${ex.consigne}`;
+
+  function findEntry(ex) {
+    const set = lineSet(ex);
+    for (const [k, e] of cache) {
+      if (!k.startsWith(head(ex) + "|")) continue;
+      // Même question (éventuellement avec du texte en plus, ex. écran de correction) → on réutilise.
+      if ([...e.lines].every(l => set.has(l))) return e;
+    }
+    return null;
+  }
+
+  function prefetch(ex) {
+    if (!ex.consigne || !ex.contenu) return null;
+    const existing = findEntry(ex);
+    if (existing && existing.status !== "err") return existing;
+    const key = `${head(ex)}|${[...lineSet(ex)].sort().join("¦")}`;
+    const entry = { lines: lineSet(ex), status: "loading", text: "", error: "" };
+    entry.promise = chrome.runtime.sendMessage({ type: "vc-ask", exercise: ex, level: "answer" })
+      .catch(() => ({ ok: false, error: "Extension rechargée : actualise la page (F5)." }))
+      .then(res => {
+        if (res?.ok) { entry.status = "ok"; entry.text = res.text; }
+        else { entry.status = "err"; entry.error = res?.error || "pas de réponse"; }
+        if (panel.classList.contains("open")) render();
+        return entry;
+      });
+    cache.set(key, entry);
+    while (cache.size > 30) cache.delete(cache.keys().next().value);
+    return entry;
+  }
+
+  // Réponse affichée pour quelle question (on la masque à chaque nouvelle question).
+  let shownFor = null;
+
+  function render() {
+    const ex = extract();
     if (!ex.consigne) {
       body.innerHTML = `<div class="empty">Ouvre un exercice pour obtenir de l'aide.</div>`;
       return;
     }
+    const entry = findEntry(ex);
+    const shown = entry && shownFor === entry;
 
-    const busy = !!state.loading;
-    const hintLabel = state.hints.length === 0 ? "💡 Indice" : state.hints.length < MAX_HINTS ? "💡 Autre indice" : "💡 Indices épuisés";
-    const cards = [
-      ...state.hints.map((h, i) => `<div class="card"><h4>Indice ${i + 1}</h4>${md(h)}</div>`),
-      state.answer ? `<div class="card answer"><h4>Réponse et règle</h4>${md(state.answer)}</div>` : ""
-    ].join("");
+    let out = "";
+    if (shown && entry.status === "ok") out = `<div class="card answer"><h4>Réponse et règle</h4>${md(entry.text)}</div>`;
+    else if (shown && entry.status === "loading") out = `<div class="msg">⏳ Presque prêt…${hasKey ? "" : " (sans clé Groq, jusqu’à ~45 s)"}</div>`;
+    else if (shown && entry.status === "err") out = `<div class="msg err">Erreur : ${esc(entry.error)}</div>`;
 
+    const ready = entry?.status === "ok" ? " ⚡" : "";
     body.innerHTML = `
       ${keyBox()}
       <div class="ex">
@@ -199,59 +235,33 @@
         <details><summary>Texte extrait</summary><pre>${esc(ex.contenu || "(rien d'autre détecté)")}</pre></details>
       </div>
       <div class="btns">
-        <button class="hint" ${busy || state.hints.length >= MAX_HINTS || state.answer ? "disabled" : ""}>${hintLabel}</button>
-        <button class="ans" ${busy || state.answer ? "disabled" : ""}>✅ Réponse</button>
+        <button class="ans" ${shown && entry.status !== "err" ? "disabled" : ""}>${shown && entry.status === "err" ? "🔄 Réessayer" : "✅ Réponse" + ready}</button>
       </div>
-      <div class="out">
-        ${cards}
-        ${busy ? `<div class="msg">⏳ Réflexion en cours…${hasKey ? "" : " (sans clé Groq, jusqu’à ~45 s)"}</div>` : ""}
-        ${!cards && !busy ? `<div class="msg">Bloqué ? Demande d'abord un indice. Si tu ne trouves toujours pas, affiche la réponse expliquée.</div>` : ""}
-        <div class="errs"></div>
-      </div>`;
+      <div class="out">${out}</div>`;
 
-    body.querySelector(".hint").onclick = () => request("hint");
     const kb = body.querySelector(".key button");
     if (kb) { kb.onclick = saveKey; body.querySelector(".key input").onkeydown = e => { if (e.key === "Enter") saveKey(); }; }
-    body.querySelector(".ans").onclick = () => request("answer");
-    const out = body.querySelector(".out");
-    out.scrollTop = out.scrollHeight;
+    body.querySelector(".ans").onclick = () => {
+      const cur = extract();
+      shownFor = prefetch(cur); // instantané si déjà chargé, sinon lance / relance la requête
+      render();
+    };
   }
 
-  async function request(level) {
+  // À chaque changement de page : précharge la question affichée, et rafraîchit le menu s'il est ouvert.
+  let timer, lastSig = null;
+  function onPageChange() {
     const ex = extract();
-    if (ex.signature !== state.signature) state = { signature: ex.signature, hints: [], answer: null, loading: null };
-    state.loading = level;
-    render(false);
-    let res;
-    try {
-      res = await chrome.runtime.sendMessage({
-        type: "vc-ask", exercise: ex, level: level === "hint" ? `hint${state.hints.length + 1}` : "answer",
-        previousHints: state.hints
-      });
-    } catch {
-      res = { ok: false, error: "Extension rechargée : actualise la page (F5)." };
-    }
-    if (ex.signature !== state.signature) return; // l'exercice a changé entre-temps
-    state.loading = null;
-    if (res?.ok) {
-      if (level === "hint") state.hints.push(res.text);
-      else state.answer = res.text;
-      render(false);
-    } else {
-      render(false);
-      body.querySelector(".errs").innerHTML =
-        `<div class="msg err">Erreur : ${esc(res?.error || "pas de réponse")} — réessaie dans quelques secondes.</div>`;
-    }
+    if (ex.signature === lastSig) return;
+    lastSig = ex.signature;
+    prefetch(ex);
+    if (panel.classList.contains("open")) render();
   }
-
-  // Question suivante → remise à zéro automatique.
-  let timer;
   new MutationObserver(() => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (panel.classList.contains("open") && !state.loading && extract().signature !== state.signature) render(true);
-    }, 400);
+    timer = setTimeout(onPageChange, 500); // attend que la question soit entièrement affichée
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  setTimeout(onPageChange, 800);
 
   // Alt+H : ouvrir / fermer
   document.addEventListener("keydown", e => {

@@ -1,26 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="420" height="440" viewBox="0 0 420 440" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
-  <rect x="10" y="10" width="400" height="420" rx="16" fill="#fff" stroke="#e2e8f0"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="330" viewBox="0 0 420 330" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <rect x="10" y="10" width="400" height="310" rx="16" fill="#fff" stroke="#e2e8f0"/>
   <path d="M10 26a16 16 0 0 1 16-16h368a16 16 0 0 1 16 16v30H10z" fill="#1e293b"/>
   <text x="28" y="40" fill="#fff" font-size="16" font-weight="700">💡 Voltaire Coach</text>
   <text x="384" y="40" fill="#fff" font-size="16">✕</text>
   <rect x="10" y="56" width="400" height="64" fill="#f8fafc"/>
   <text x="28" y="80" fill="#475569" font-size="13">Trouver la faute · Trouver l'erreur</text>
   <text x="28" y="102" fill="#1e293b" font-size="14" font-weight="700">Cliquez sur la faute ou sur « Il n'y a pas de faute »</text>
-  <rect x="28" y="136" width="172" height="42" rx="10" fill="#fef9c3" stroke="#facc15" stroke-width="2"/>
-  <text x="114" y="163" text-anchor="middle" fill="#713f12" font-size="15" font-weight="700">💡 Indice</text>
-  <rect x="216" y="136" width="176" height="42" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
-  <text x="304" y="163" text-anchor="middle" fill="#14532d" font-size="15" font-weight="700">✅ Réponse</text>
-  <rect x="28" y="196" width="364" height="92" rx="10" fill="#fefce8"/>
-  <rect x="28" y="196" width="4" height="92" fill="#facc15"/>
-  <text x="44" y="218" fill="#64748b" font-size="11" font-weight="700">INDICE 1</text>
-  <text x="44" y="240" fill="#1e293b" font-size="13">Avec l'auxiliaire avoir, le participe passé</text>
-  <text x="44" y="258" fill="#1e293b" font-size="13">s'accorde avec le COD s'il est placé avant.</text>
-  <text x="44" y="276" fill="#1e293b" font-size="13">Ex. : « La robe que j'ai <tspan font-weight="700">achetée</tspan> ».</text>
-  <rect x="28" y="302" width="364" height="112" rx="10" fill="#f0fdf4"/>
-  <rect x="28" y="302" width="4" height="112" fill="#22c55e"/>
-  <text x="44" y="324" fill="#64748b" font-size="11" font-weight="700">RÉPONSE ET RÈGLE</text>
-  <text x="44" y="346" fill="#1e293b" font-size="13" font-weight="700">👉 Clique sur « envoyé » (→ envoyées)</text>
-  <text x="44" y="368" fill="#1e293b" font-size="13">Le COD « que » remplace « les lettres »,</text>
-  <text x="44" y="386" fill="#1e293b" font-size="13">féminin pluriel, placé avant l'auxiliaire avoir.</text>
-  <text x="44" y="404" fill="#475569" font-size="12" font-style="italic">Astuce : avoir + COD devant = on accorde.</text>
+  <rect x="28" y="136" width="364" height="42" rx="10" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+  <text x="210" y="163" text-anchor="middle" fill="#14532d" font-size="15" font-weight="700">✅ Réponse ⚡</text>
+  <rect x="28" y="194" width="364" height="112" rx="10" fill="#f0fdf4"/>
+  <rect x="28" y="194" width="4" height="112" fill="#22c55e"/>
+  <text x="44" y="216" fill="#64748b" font-size="11" font-weight="700">RÉPONSE ET RÈGLE</text>
+  <text x="44" y="238" fill="#1e293b" font-size="13" font-weight="700">👉 Clique sur « envoyé » (→ envoyées)</text>
+  <text x="44" y="260" fill="#1e293b" font-size="13">Le COD « que » remplace « les lettres »,</text>
+  <text x="44" y="278" fill="#1e293b" font-size="13">féminin pluriel, placé avant l'auxiliaire avoir.</text>
+  <text x="44" y="296" fill="#475569" font-size="12" font-style="italic">Astuce : avoir + COD devant = on accorde.</text>
 </svg>

@@ -9,16 +9,12 @@
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e">
 </p>
 
-**Voltaire Coach** est une extension Chrome qui ajoute un petit menu d'aide aux exercices **Projet Voltaire**.
-Elle lit la consigne et le texte de l'exercice affiché, puis une IA gratuite te donne :
+**Voltaire Coach** est une extension Chrome qui ajoute un bouton **Réponse** aux exercices **Projet Voltaire**.
 
-- 💡 **un indice** qui te remet sur la voie sans rien dévoiler (un deuxième indice plus précis si tu cliques à nouveau) ;
-- ✅ **la réponse**, toujours accompagnée de **la règle de grammaire** et d'une astuce pour la retenir.
-
-L'objectif : comprendre pourquoi, plutôt que deviner.
+À chaque nouvelle question, elle lit la consigne et la phrase, et demande **en arrière-plan** la réponse à l'IA. Quand tu cliques sur **✅ Réponse**, elle s'affiche **instantanément**, avec **la règle de grammaire** et une astuce pour la retenir. Si tu ne cliques pas, rien ne s'affiche.
 
 <p align="center">
-  <img src="docs/panel.svg" alt="Aperçu du menu" width="380">
+  <img src="docs/panel.svg" alt="Aperçu du menu" width="380"></p>
 </p>
 
 ---
@@ -27,10 +23,11 @@ L'objectif : comprendre pourquoi, plutôt que deviner.
 
 | | |
 |---|---|
-| 🎯 **Deux boutons, c'est tout** | *Indice* quand tu bloques, *Réponse* quand tu sèches. |
+| 🎯 **Un seul bouton** | *Réponse*, affichée instantanément. |
+| ⚡ **Préchargement** | À chaque question : 1) consigne, 2) phrase, 3) requête IA en arrière-plan. Le bouton affiche ⚡ quand la réponse est prête. |
 | 🧠 **Adapté à chaque exercice** | Le type est détecté automatiquement et la réponse est formulée en conséquence. |
 | 📖 **Toujours la règle** | Chaque réponse explique la règle de grammaire et donne un moyen mnémotechnique. |
-| 🔄 **Remise à zéro automatique** | Les indices s'effacent quand tu passes à la question suivante. |
+| 🔄 **Remise à zéro automatique** | La réponse est masquée dès que la question suivante s'affiche. |
 | ⚡ **Instantané** | ~1 s avec une clé Groq gratuite, trois modèles en cascade pour ne jamais être bloqué. |
 | 🛡️ **N'abîme pas le site** | Interface isolée dans un Shadow DOM, aucune modification de la page. |
 | ⌨️ **Raccourci** | `Alt + H` ouvre et ferme le menu. |
@@ -59,10 +56,11 @@ L'objectif : comprendre pourquoi, plutôt que deviner.
 
 ## 🕹️ Utilisation
 
-1. Clique sur la bulle 💡 (ou `Alt + H`).
-2. Vérifie dans l'encadré gris que la consigne a bien été lue (*Texte extrait* montre tout ce qui a été récupéré).
-3. **💡 Indice** → un rappel de règle. Re-clique pour un indice plus ciblé.
-4. **✅ Réponse** → la solution, la règle et une astuce.
+1. Clique sur la bulle 💡 (ou `Alt + H`) : le menu reste ouvert d'une question à l'autre.
+2. Quand le bouton affiche **✅ Réponse ⚡**, la réponse est déjà prête.
+3. Clic → la solution, la règle et une astuce, sans attente.
+
+*Texte extrait* (dans l'encadré gris) montre exactement ce qui a été lu sur la page.
 
 ## ⚡ Clé Groq (recommandé)
 
@@ -81,7 +79,7 @@ La clé est stockée uniquement dans ton Chrome (`chrome.storage.sync`) et n'est
 | 2 | `openai/gpt-oss-20b` | Secours si le quota du 1er est atteint |
 | 3 | `qwen/qwen3.8-27b` | Second secours |
 
-Chaque modèle a **son propre quota** (≈ 30 requêtes/min, 1 000/jour, 200 000 tokens/jour) : quand l'un sature, l'extension bascule sur le suivant sans rien te demander. Une question coûte environ 1 000 à 1 500 tokens, soit **plusieurs centaines de questions par jour** au total : largement assez pour une heure d'entraînement quotidienne.
+Chaque modèle a **son propre quota** (≈ 30 requêtes/min, 1 000/jour, 200 000 tokens/jour) : quand l'un sature, l'extension bascule sur le suivant sans rien te demander. Une question coûte environ 1 000 à 1 500 tokens et **une seule requête est faite par question** (même si tu ne demandes pas la réponse), soit plusieurs centaines de questions par jour au total : largement assez pour une heure d'entraînement quotidienne.
 
 ### Sans clé / autres fournisseurs
 
@@ -107,13 +105,14 @@ voltaire-coach/
 
 ```mermaid
 flowchart LR
-  A[Page de l'exercice] -->|texte visible| B(content.js<br/>extraction + type)
-  B -->|Indice / Réponse| C(background.js<br/>prompt adapté)
+  A[Nouvelle question] -->|texte visible| B(content.js<br/>consigne + phrase + type)
+  B -->|préchargement| C(background.js<br/>prompt adapté)
   C --> D{Fournisseur}
   D -->|clé, par défaut| F[Groq<br/>gpt-oss-120b → 20b → qwen]
   D -->|sans clé| E[Pollinations]
   D -->|clé| G[Gemini]
-  E & F & G -->|Markdown| B
+  E & F & G -->|réponse en cache| B
+  B -->|clic ✅ Réponse| H[Affichage instantané]
 ```
 
 ### Comment l'exercice est lu
