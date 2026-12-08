@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-3.1.1-facc15">
+  <img alt="Version" src="https://img.shields.io/badge/version-3.1.2-facc15">
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome-extension-4285F4?logo=googlechrome&logoColor=white">
   <img alt="Groq" src="https://img.shields.io/badge/IA-Groq%20(gratuit)-f55036">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e">
@@ -90,6 +90,7 @@ La bulle tourne pendant l'analyse, puis affiche un **point vert** quand la répo
 - **v3.1 — Règles sûres sans IA** : pluriels (-s, -x, -aux, invariables, exceptions lues dans le coup de pouce) et COD/COI (le, la, les → COD ; lui, leur, y → COI).
 - **v3.1 — Phrases avec mot souligné** reconnues dans les glisser-déposer (ex. « Jean <u>les</u> apprécie. »).
 - **v3.1 — Plus robuste** : délai maximal par requête et modèle Groq saturé évité automatiquement.
+- **v3.1.2** : pluriels à double sens (« Lieu (poisson) » → lieus), groupes de mots affichés en un seul bloc (« vos collègues », un clic suffit), plus de fausse réponse sur l'écran de bilan.
 
 ## 🔄 Mettre à jour
 

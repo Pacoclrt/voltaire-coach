@@ -268,15 +268,17 @@ const PL_EXC = {
 };
 const PL_IRR = { oeil: "yeux", ciel: "cieux", aieul: "aïeux", monsieur: "messieurs", madame: "mesdames", mademoiselle: "mesdemoiselles", bonhomme: "bonshommes" };
 // Mots à double pluriel selon le sens : on ne tranche que si le coup de pouce du site le dit.
-const PL_AMBIG = ["ideal", "lieu", "aieul", "val", "etal", "ail"];
+const PL_AMBIG = ["ideal", "aieul", "val", "ail"]; // « lieu » seul = l'endroit → des lieux ; « Lieu (poisson) » → des lieus
 const DASH = /[\s\-\u2010-\u2015]/; // tirets du site : « Démonte‑pneu » utilise U+2011
 const key1 = w => norm(String(w).replace(/œ/g, "oe").replace(/Œ/g, "Oe").replace(/æ/g, "ae").replace(/Æ/g, "Ae")).replace(/ /g, "");
 
 // Exceptions lues dans le coup de pouce du site : « bal(s) », « bijou(x) », « cheval/chevaux ».
+// Sens précis : « Lieu (poisson) » → des lieus ; « Aïeul (grand-père) » → des aïeuls…
+const PL_SENSE = { "lieu|poisson": "lieus", "aieul|grand": "aïeuls", "ciel|peint": "ciels", "ciel|lit": "ciels", "oeil|bœuf": "œils", "oeil|boeuf": "œils", "travail|cheval": "travails", "ail|plante": "ails" };
 function hintsFrom(text = "") {
   const h = new Map();
   for (const m of text.matchAll(/([A-Za-zÀ-ÿœæ'\-\u2010-\u2015]+)\((s|x)\)(\s*\([^)]*\))?/g)) {
-    if (m[3]) continue; // « lieu(s) (le poisson) » : exception liée à un sens précis → pas de certitude
+    if (m[3]) { h.set(key1(m[1]) + "|" + key1(m[3]), m[1] + m[2]); continue; } // « lieu(s) (le poisson) » : seulement pour ce sens
     h.set(key1(m[1]), m[1] + m[2]);
   }
   for (const m of text.matchAll(/([A-Za-zÀ-ÿœæ'-]+)\s*\/\s*([A-Za-zÀ-ÿœæ'-]+)/g)) h.set(key1(m[1]), m[2]);
@@ -285,7 +287,15 @@ function hintsFrom(text = "") {
 
 // Renvoie le pluriel, ou null si le mot est ambigu et que rien ne permet de trancher.
 function pluriel(word, hints = new Map()) {
-  const w = String(word).trim();
+  let w = String(word).trim();
+  // Précision entre parenthèses (« Lieu (poisson) ») : on choisit le pluriel de CE sens.
+  const pm = w.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+  if (pm) {
+    w = pm[1].trim();
+    const k = key1(w.split(DASH).pop()), q = key1(pm[2]);
+    for (const [hk, hv] of hints) if (hk.startsWith(k + "|") && (hk.includes(q) || q.includes(hk.split("|")[1]))) return hv;
+    for (const [sk, sv] of Object.entries(PL_SENSE)) { const [sw, sq] = sk.split("|"); if (sw === k && q.includes(key1(sq))) return sv; }
+  }
   const last = w.split(DASH).pop();
   const pre = w.slice(0, w.length - last.length);
   const k = key1(last);
@@ -438,9 +448,9 @@ ${DD_FORMAT}`, "high");
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache9", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache10", CACHE_MAX = 400;
 // Les anciens caches peuvent contenir des réponses fausses (ancienne logique) : on les efface.
-chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6", "vcCache7", "vcCache8"]).catch(() => {});
+chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6", "vcCache7", "vcCache8", "vcCache9"]).catch(() => {});
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 

@@ -8,6 +8,8 @@
   // Marqueurs d'une vraie question : un bouton d'exercice ou le compteur « 1 / 5 ».
   const EXO_MARK = /^(valider|coup de pouce|il n['’]y a pas de faute)$/i;
   const PROGRESS = /^\d+\s*\/\s*\d+$/;
+  // Écrans de bilan (fin de série / de niveau) : ce ne sont pas des questions.
+  const BILAN = /^(\d+ nouvelles? règles? maîtrisées?|vous avez réussi ce niveau\.?|retour au menu|règles (acquises|en cours d['’]acquisition))$/i;
   const END_EXO = /^(valider|coup de pouce|il n['’]y a pas de faute|aucune faute|je ne sais pas|suivant|continuer)$/i;
   const NO_FAULT_BTN = /^(il n['’]y a pas de faute|aucune faute)$/i;
 
@@ -53,8 +55,10 @@
   // Chaque étiquette de la réserve = un bloc avec 2 enfants au texte identique (le site en garde une copie).
   // Ça marche même quand l'étiquette est une phrase découpée en morceaux (mot souligné à part).
   const clean = s => String(s || "").replace(/\s+/g, " ").trim();
+  // La copie cachée du site contient parfois le balisage brut (« Lieu (<I>poisson</I>) ») : on l'ignore.
+  const noTags = s => clean(String(s || "").replace(/<\/?[a-z][^>]*>/gi, ""));
   function textOf(el) {
-    let t = clean(el.textContent);
+    let t = noTags(el.textContent);
     if (!/\s/.test(t) && (el.innerText || "").includes("\n")) t = clean(el.innerText.replace(/\n/g, " "));
     return t;
   }
@@ -75,8 +79,8 @@
     for (const el of document.body.querySelectorAll("div")) {
       const k = el.children;
       if (k.length !== 2) continue;
-      const a = clean(k[0].textContent);
-      if (!a || a.length > 160 || a !== clean(k[1].textContent)) continue;
+      const a = noTags(k[0].textContent);
+      if (!a || a.length > 160 || a !== noTags(k[1].textContent)) continue;
       chips.push(el);
     }
     // Garde le bloc le plus extérieur de chaque étiquette.
@@ -112,7 +116,9 @@
     const chips = findChips().filter(c => c.getBoundingClientRect().width > 0);
     const labels = [], soulignes = {};
     for (const c of chips) {
-      const vis = [...c.children].find(k => k.getBoundingClientRect().width > 0) || c.children[0];
+      const kids = [...c.children];
+      const vis = kids.find(k => k.getBoundingClientRect().width > 0 && !/<\/?[a-z]/i.test(k.textContent)) ||
+        kids.find(k => k.getBoundingClientRect().width > 0) || kids[0];
       const t = textOf(vis);
       if (!t || labels.includes(t)) continue;
       labels.push(t);
@@ -142,7 +148,7 @@
   function extract() {
     const lines = visibleLines();
     // Page d'exercice = URL /exercice (certains exercices n'ont ni « Valider » ni « Coup de pouce »).
-    if (!/exercice/i.test(location.pathname) || !lines.some(l => EXO_MARK.test(l) || PROGRESS.test(l))) {
+    if (!/exercice/i.test(location.pathname) || !lines.some(l => EXO_MARK.test(l) || PROGRESS.test(l)) || lines.some(l => BILAN.test(l))) {
       return { type: "", consigne: "", kind: "autre", contenu: "", coupDePouce: "", etiquettes: [], categories: [], mots: [], signature: "" };
     }
     const iEnd = lines.findIndex(l => END_EXO.test(l));
@@ -369,7 +375,20 @@
     };
   }
 
-  function formatAnswer(text) {
+  // « Clique sur « vos », « collègues » » → « vos collègues » quand les mots se suivent dans la phrase :
+  // le site accepte un seul clic sur n'importe quel mot du groupe.
+  function groupWords(a, ex) {
+    const ws = [...a.matchAll(/«\s*([^»]+?)\s*»/g)].map(m => m[1]);
+    if (ws.length < 2 || ex?.kind !== "trouver") return a;
+    const flat = s => s.replace(/[’']/g, "'").replace(/\s+/g, " ").toLowerCase();
+    const txt = " " + flat(ex.contenu || "") + " ";
+    const sep = ws.slice(1).map((w, i) => /'$/.test(flat(ws[i])) ? "" : " ");
+    const joined = ws.reduce((acc, w, i) => i ? acc + sep[i - 1] + w : w, "");
+    if (!txt.includes(flat(joined))) return a;
+    return a.replace(/«[\s\S]*»/, `« ${joined} »`) + " (un clic suffit)";
+  }
+
+  function formatAnswer(text, ex) {
     if (text.startsWith('{"dragdrop"')) {
       try { return formatDragDrop(JSON.parse(text).dragdrop); } catch {}
     }
@@ -382,7 +401,7 @@
       a = a.replace(/\s*[(—–→].*$/, ""); // retire « (faute → correction …) » éventuel
       const m = a.match(/^(.*?clique.*«[^»]*»)/i); // garde jusqu'au dernier mot cité (plusieurs mots possibles)
       if (m) a = m[1];
-      action = inline(a.trim());
+      action = inline(groupWords(a.trim(), ex));
     }
     let example = "";
     const ie = lines.findIndex(l => /^(\*\*)?\s*exemple\s*:?/i.test(l));
@@ -439,7 +458,7 @@
     chrome.runtime.sendMessage({ type: "vc-ask", exercise: ex, key })
       .catch(() => ({ ok: false, error: "Extension mise à jour : actualise la page (F5)." }))
       .then(res => {
-        if (res?.ok) { entry.status = "ready"; entry.text = res.text; entry.fmt = formatAnswer(res.text); }
+        if (res?.ok) { entry.status = "ready"; entry.text = res.text; entry.fmt = formatAnswer(res.text, ex); }
         else { entry.status = "error"; entry.error = res?.error || "Pas de réponse."; }
         update();
       });
