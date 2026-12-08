@@ -65,7 +65,7 @@ async function callPollinations(messages, attempt = 0) {
     body: JSON.stringify({ model: "openai", messages, private: true })
   });
   // Limite gratuite anonyme : 1 réponse / ~45 s par IP → on attend puis on réessaie.
-  if ((r.status === 402 || r.status === 429 || r.status === 503) && attempt < 2) {
+  if ((r.status === 402 || r.status === 429 || r.status === 503) && attempt < 3) {
     let wait = 46;
     try {
       const m = (await r.json())?.error?.message?.match(/after (\d+)s/);
