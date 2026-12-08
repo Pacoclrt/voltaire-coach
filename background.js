@@ -149,9 +149,42 @@ async function ask(ex) {
   return { ok: false, error: errors.join(" · ") || "Aucune réponse de l'IA." };
 }
 
+// ---------- Cache persistant des réponses ----------
+// Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
+// (même après un rechargement) et ne consomme pas de quota.
+const CACHE_KEY = "vcCache", CACHE_MAX = 400;
+let memCache = null;
+const pending = new Map(); // évite deux requêtes simultanées pour la même question
+
+async function loadCache() {
+  if (!memCache) memCache = (await chrome.storage.local.get(CACHE_KEY))[CACHE_KEY] || {};
+  return memCache;
+}
+async function saveCache(key, text) {
+  const c = await loadCache();
+  c[key] = { text, t: Date.now() };
+  const keys = Object.keys(c);
+  if (keys.length > CACHE_MAX) keys.sort((x, y) => c[x].t - c[y].t).slice(0, keys.length - CACHE_MAX).forEach(k => delete c[k]);
+  chrome.storage.local.set({ [CACHE_KEY]: c }).catch(() => {});
+}
+
+async function askCached(ex, key) {
+  if (key) {
+    const hit = (await loadCache())[key];
+    if (hit) return { ok: true, text: hit.text, cached: true };
+    if (pending.has(key)) return pending.get(key);
+  }
+  const p = ask(ex).then(res => {
+    if (key && res.ok) saveCache(key, res.text);
+    return res;
+  }).finally(() => key && pending.delete(key));
+  if (key) pending.set(key, p);
+  return p;
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "vc-ask") {
-    ask(msg.exercise).then(sendResponse);
+    askCached(msg.exercise, msg.key).then(sendResponse);
     return true; // réponse asynchrone
   }
   if (msg?.type === "vc-test-key") {

@@ -28,9 +28,13 @@
 | 🧠 **Adapté à chaque exercice** | Le type est détecté automatiquement et la réponse est formulée en conséquence. |
 | 📖 **Toujours la règle** | Chaque réponse explique la règle de grammaire et donne un moyen mnémotechnique. |
 | 🔄 **Remise à zéro automatique** | La réponse est masquée dès que la question suivante s'affiche. |
+| 🟢 **Statut d'un coup d'œil** | La bulle tourne pendant l'analyse, puis affiche un point vert quand la réponse est prête. |
+| 💾 **Cache des réponses** | Les questions déjà vues (Voltaire en repose souvent) reviennent instantanément, même après un rechargement, sans consommer de quota. |
+| 🖱️ **Panneau déplaçable** | Glisse l'en-tête pour le placer où tu veux (double-clic pour le remettre en place). Position et ouverture sont mémorisées. |
+| 🌗 **Thème clair / sombre** | Suit le thème de ton système. |
 | ⚡ **Instantané** | ~1 s avec une clé Groq gratuite, trois modèles en cascade pour ne jamais être bloqué. |
 | 🛡️ **N'abîme pas le site** | Interface isolée dans un Shadow DOM, aucune modification de la page. |
-| ⌨️ **Raccourci** | `Alt + H` ouvre et ferme le menu. |
+| ⌨️ **Raccourcis** | `Alt + R` affiche la réponse, `Alt + H` ouvre ou ferme le menu, `Échap` le ferme. |
 
 ### Types d'exercices pris en charge
 
@@ -56,11 +60,11 @@
 
 ## 🕹️ Utilisation
 
-1. Clique sur la bulle 💡 (ou `Alt + H`) : le menu reste ouvert d'une question à l'autre.
-2. Quand le bouton affiche **✅ Réponse ⚡**, la réponse est déjà prête.
-3. Clic → la solution, la règle et une astuce, sans attente.
+1. Ouvre la bulle 💡 une fois (ou `Alt + H`) : elle reste ouverte d'une question et d'une page à l'autre.
+2. Le point vert sur la bulle et le statut **Prête** indiquent que la réponse est chargée.
+3. **✅ Afficher la réponse** (ou `Alt + R`) : l'action à faire en gros (« 👉 Clique sur… »), puis la règle et l'astuce.
 
-*Texte extrait* (dans l'encadré gris) montre exactement ce qui a été lu sur la page.
+Clique sur la phrase dans l'encadré gris pour voir tout le texte extrait de la page.
 
 ## ⚡ Clé Groq (recommandé)
 
@@ -123,6 +127,13 @@ Le site est une application React Native Web dont les classes CSS changent à ch
 - tout ce qui suit jusqu'à `VALIDER` / `IL N'Y A PAS DE FAUTE` / `COUP DE POUCE` → contenu ;
 - le bloc *Coup de pouce* du site est transmis à l'IA comme contexte ;
 - les phrases découpées mot par mot (exercices à cliquer) sont recollées en une phrase.
+
+### Performances
+
+- Lecture de la page seulement quand elle est stable (350 ms sans changement) et pendant un moment creux du navigateur (`requestIdleCallback`) ; rien n'est fait quand l'onglet est en arrière-plan.
+- Interface construite une seule fois : seuls les éléments qui changent sont mis à jour, sans re-rendu complet.
+- Une seule requête par question, même en cas de double déclenchement, et cache persistant (400 dernières réponses).
+- Animations limitées à `transform` / `opacity`, désactivées si `prefers-reduced-motion`.
 
 ### Déboguer
 

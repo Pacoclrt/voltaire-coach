@@ -19,3 +19,8 @@ $("test").onclick = async () => {
     status(`✓ Clé valide, réponse en ${(r.ms / 1000).toFixed(1)} s (enregistrée)`, true);
   } else status(`✗ ${r?.error || "échec"}`, false);
 };
+
+$("clear").onclick = async () => {
+  await chrome.storage.local.remove("vcCache");
+  status("Cache vidé ✓ (recharge l'extension pour l'appliquer partout)", true);
+};
