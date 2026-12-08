@@ -9,7 +9,7 @@
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e">
 </p>
 
-**Voltaire Coach** est une extension Chrome qui affiche, à côté de chaque exercice **Projet Voltaire**, la consigne, le texte extrait et **la réponse en vert avec une explication rapide** (« Pourquoi : … »).
+**Voltaire Coach** est une extension Chrome qui affiche, à côté de chaque exercice **Projet Voltaire**, la consigne, le texte extrait et **la réponse en vert** (« 👉 Clique sur « envoyé » »), avec un **pourquoi** en une phrase simple et **un exemple** à déplier.
 
 À chaque nouvelle question, elle lit la consigne et la phrase, interroge l'IA en arrière-plan et affiche la réponse dès qu'elle est prête.
 
@@ -26,12 +26,13 @@
 | 🎯 **Simple** | Consigne, texte extrait, puis la réponse en vert et pourquoi. Rien d'autre. |
 | ⚡ **Automatique** | À chaque question : 1) consigne, 2) texte, 3) requête IA. La réponse s'affiche toute seule. |
 | 🧠 **Adapté à chaque exercice** | Le type est détecté automatiquement et la réponse est formulée en conséquence. |
-| 📖 **Toujours le pourquoi** | Chaque réponse est suivie de la règle en une ou deux phrases. |
+| 📖 **Pourquoi + exemple** | Une phrase simple pour comprendre, et un menu déroulant *Voir un exemple* avec une autre phrase qui applique la même règle. |
 | 🔄 **Remise à zéro automatique** | La réponse est masquée dès que la question suivante s'affiche. |
 | 🟢 **Statut d'un coup d'œil** | La bulle tourne pendant l'analyse, puis affiche un point vert quand la réponse est prête. |
 | 💾 **Cache des réponses** | Les questions déjà vues (Voltaire en repose souvent) reviennent instantanément, même après un rechargement, sans consommer de quota. |
 | 🖱️ **Panneau déplaçable** | Glisse l'en-tête pour le placer où tu veux (double-clic pour le remettre en place). Position et ouverture sont mémorisées. |
 | 🌗 **Thème clair / sombre** | Suit le thème de ton système. |
+| 📱 **Responsive** | Sur mobile ou fenêtre étroite, le menu s'ouvre en bas de l'écran sur toute la largeur ; sur petit écran il utilise toute la hauteur disponible ; un panneau déplacé reste visible quand la fenêtre change de taille. |
 | ⚡ **Instantané** | ~1 s avec une clé Groq gratuite, trois modèles en cascade pour ne jamais être bloqué. |
 | 🛡️ **N'abîme pas le site** | Interface isolée dans un Shadow DOM, aucune modification de la page. |
 | 🔑 **Clé dans le menu** | Champ de clé Groq toujours visible en bas du menu, avec le lien pour en obtenir une. |
@@ -41,7 +42,7 @@
 
 | Type | Ce que fait la réponse |
 |---|---|
-| **Trouver la faute** | 👉 *Clique sur « mot »* (avec la correction), ou 👉 *Clique sur « Il n'y a pas de faute »*, puis *Pourquoi*. |
+| **Trouver la faute** | 👉 *Clique sur « mot »* ou 👉 *Clique sur « Il n'y a pas de faute »*. |
 | **Cliquer / Déposer** | Le classement complet, catégorie par catégorie. |
 | **Trouver le nom / les mots** | La liste des mots à cliquer, dans l'ordre de la phrase. |
 | **Compléter** | La bonne forme à écrire ou choisir. |
@@ -63,7 +64,7 @@
 
 1. Ouvre la bulle 💡 une fois (ou `Alt + H`) : elle reste ouverte d'une question et d'une page à l'autre.
 2. Colle ta clé Groq dans le champ **🔑 Clé API Groq** en bas du menu (lien *Obtenir une clé gratuite* juste au-dessus).
-3. À chaque question : la consigne et le texte extrait s'affichent, puis la réponse en vert avec son *Pourquoi*.
+3. À chaque question : la consigne et le texte extrait s'affichent, puis la réponse en vert avec son *Pourquoi*. Clique sur **Voir un exemple** pour une autre phrase qui applique la règle.
 
 ## ⚡ Clé Groq (recommandé)
 

@@ -101,8 +101,8 @@
     .fab[data-s="error"] .dot { background: var(--err); transform: scale(1); }
 
     /* Panneau */
-    .panel { position: fixed; right: 20px; bottom: 152px; z-index: 2147483647; width: 370px; max-width: calc(100vw - 24px);
-      max-height: min(72vh, 620px); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line);
+    .panel { position: fixed; right: 20px; bottom: 152px; z-index: 2147483647; width: clamp(300px, 28vw, 400px); max-width: calc(100vw - 24px);
+      max-height: min(calc(100vh - 180px), 640px); max-height: min(calc(100dvh - 180px), 640px); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line);
       border-radius: 16px; box-shadow: var(--shadow); overflow: hidden;
       opacity: 0; transform: translateY(10px) scale(.97); transform-origin: bottom right; pointer-events: none; visibility: hidden;
       transition: opacity .18s ease, transform .22s cubic-bezier(.2,.8,.2,1), visibility 0s linear .22s; }
@@ -135,6 +135,13 @@
     .exp { padding: 8px 12px 10px; }
     .exp p { margin: 4px 0; } .exp ul { margin: 4px 0; padding-left: 18px; }
     .exp .why b:first-child { color: var(--ok); }
+    .ex-more { margin-top: 8px; border-radius: 9px; background: var(--bg); border: 1px solid var(--ok-line); }
+    .ex-more summary { list-style: none; cursor: pointer; padding: 7px 10px; font-size: 13px; font-weight: 600; color: var(--ok);
+      display: flex; align-items: center; gap: 6px; user-select: none; }
+    .ex-more summary::-webkit-details-marker { display: none; }
+    .ex-more summary::before { content: "▸"; transition: transform .15s; }
+    .ex-more[open] summary::before { transform: rotate(90deg); }
+    .ex-more p { margin: 0; padding: 0 10px 9px; font-size: 13.5px; animation: rise .2s ease; }
     .wait { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 12px; background: var(--ok-bg);
       border: 1px solid var(--ok-line); color: var(--ok); font-weight: 600; font-size: 13px; }
     .wait[hidden] { display: none; }
@@ -146,7 +153,7 @@
     .empty { color: var(--mut); text-align: center; padding: 18px 8px; }
     .key { padding: 9px 14px 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mut); }
     .key .row { display: flex; gap: 6px; margin-top: 5px; }
-    .key input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); color: var(--fg); font: inherit; }
+    .key input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); color: var(--fg); font: inherit; text-overflow: ellipsis; }
     .key input:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
     .key button { padding: 6px 11px; border: none; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 700; cursor: pointer; }
     .key a { color: var(--blue); text-decoration: none; font-weight: 600; } .key a:hover { text-decoration: underline; }
@@ -155,6 +162,25 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes pulse { 50% { opacity: .3; } }
     @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+    /* Petites hauteurs (fenêtre réduite, écran 13") : le panneau utilise toute la hauteur disponible */
+    @media (max-height: 640px) {
+      .panel { bottom: 84px; max-height: calc(100dvh - 100px); }
+      .fab { bottom: 20px; }
+      .phrase { max-height: 5.5em; }
+    }
+    /* Mobile / fenêtre étroite : panneau en bas de l'écran, pleine largeur */
+    @media (max-width: 600px) {
+      .panel { left: 8px !important; right: 8px !important; top: auto !important; bottom: 8px !important; width: auto;
+        max-width: none; max-height: 72dvh; border-radius: 18px; transform-origin: bottom center !important; }
+      header { cursor: default; padding-top: 14px; position: relative; }
+      header::before { content: ""; position: absolute; top: 5px; left: 50%; width: 36px; height: 4px; margin-left: -18px;
+        border-radius: 2px; background: var(--line); }
+      .fab { right: 14px; bottom: 14px; width: 48px; height: 48px; font-size: 21px; }
+      .vc.open .fab { opacity: 0; pointer-events: none; transform: scale(.6); }
+      .icon { width: 36px; height: 36px; font-size: 17px; }
+      .key input, .key button { padding: 9px 11px; font-size: 16px; } /* 16px : évite le zoom auto sur iOS */
+      .scroll { padding: 10px 12px 12px; }
+    }
     @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
   </style>
   <div class="vc">
@@ -211,7 +237,16 @@
     const lines = esc(text).split("\n").map(l => l.trim());
     let action = "";
     const i = lines.findIndex(l => /👉|^\*\*.*(clique|mots à cliquer|réponse|classement)/i.test(l));
-    if (i >= 0 && i < 3) action = inline(lines.splice(i, 1)[0].replace(/^[-*]\s+/, ""));
+    if (i >= 0 && i < 3) {
+      let a = lines.splice(i, 1)[0].replace(/^[-*]\s+/, "").replace(/\*\*/g, "");
+      // Juste « 👉 Clique sur « mot » » : on coupe tout ce qui suit le guillemet fermant (correction, parenthèses…).
+      const m = a.match(/^(.*?clique[^«]*«[^»]*»)/i);
+      if (m) a = m[1];
+      action = inline(a.trim());
+    }
+    let example = "";
+    const ie = lines.findIndex(l => /^(\*\*)?\s*exemple\s*:?/i.test(l));
+    if (ie >= 0) example = inline(lines.splice(ie, 1)[0].replace(/^(\*\*)?\s*exemple\s*:?\s*(\*\*)?\s*:?\s*/i, ""));
     const html = [];
     let inList = false;
     for (const l of lines) {
@@ -227,6 +262,7 @@
       html.push(/^(<b>)?\s*pourquoi/i.test(t) ? `<p class="why">${t}</p>` : `<p>${t}</p>`);
     }
     if (inList) html.push("</ul>");
+    if (example) html.push(`<details class="ex-more"><summary>Voir un exemple</summary><p>${example}</p></details>`);
     return { action, html: html.join("") };
   }
 
@@ -281,7 +317,7 @@
     setText(ui.chip, STATUS[s]);
     if (!ui.panel.classList.contains("open")) return; // panneau fermé : seule la bulle est mise à jour
 
-    setAttr(ui.keyInput, "placeholder", hasKey ? "✓ Clé enregistrée (coller pour la changer)" : "gsk_…");
+    setAttr(ui.keyInput, "placeholder", hasKey ? "✓ Clé enregistrée · coller pour changer" : "gsk_…");
     const noEx = !ex?.consigne;
     setHidden(ui.empty, !noEx);
     setHidden(ui.q, noEx);
@@ -309,8 +345,11 @@
 
   // ---------- Ouverture, position, raccourcis ----------
   const store = chrome.storage?.local;
+  const vcRoot = $(".vc");
+  const narrow = window.matchMedia("(max-width: 600px)");
   function setOpen(open, save = true) {
     ui.panel.classList.toggle("open", open);
+    vcRoot.classList.toggle("open", open);
     setAttr(ui.fab, "aria-expanded", String(open));
     if (open) update();
     if (save) store?.set({ vcOpen: open }).catch(() => {});
@@ -327,8 +366,9 @@
     Object.assign(ui.panel.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto", transformOrigin: "top left" });
     void h;
   }
+  let savedPos = null;
   ui.header.addEventListener("pointerdown", e => {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button") || narrow.matches) return; // pas de déplacement sur mobile
     const r = ui.panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
     ui.header.setPointerCapture(e.pointerId);
     ui.header.classList.add("drag");
@@ -340,7 +380,7 @@
     const up = () => {
       ui.header.removeEventListener("pointermove", move);
       ui.header.classList.remove("drag");
-      if (last) store?.set({ vcPos: last }).catch(() => {});
+      if (last) { savedPos = last; store?.set({ vcPos: last }).catch(() => {}); }
     };
     ui.header.addEventListener("pointermove", move);
     ui.header.addEventListener("pointerup", up, { once: true });
@@ -348,10 +388,17 @@
   });
   ui.header.addEventListener("dblclick", () => {
     Object.assign(ui.panel.style, { left: "", top: "", right: "", bottom: "", transformOrigin: "" });
+    savedPos = null;
     store?.remove("vcPos").catch(() => {});
   });
+  // Fenêtre redimensionnée : le panneau déplacé reste toujours visible.
+  let rz = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(rz);
+    rz = requestAnimationFrame(() => { if (savedPos && !narrow.matches) place(savedPos); });
+  }, { passive: true });
 
-  store?.get(["vcOpen", "vcPos"]).then(v => { place(v.vcPos); if (v.vcOpen) setOpen(true, false); }).catch(() => {});
+  store?.get(["vcOpen", "vcPos"]).then(v => { savedPos = v.vcPos || null; place(v.vcPos); if (v.vcOpen) setOpen(true, false); }).catch(() => {});
 
   document.addEventListener("keydown", e => {
     if (e.altKey && e.code === "KeyH") { e.preventDefault(); setOpen(!ui.panel.classList.contains("open")); }

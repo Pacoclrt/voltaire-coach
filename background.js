@@ -10,30 +10,40 @@ const KIND = {
   faute: {
     desc: `Exercice « Trouver la faute » : la phrase contient AU PLUS une faute. L'élève doit cliquer sur le mot fautif, ou sur le bouton « Il n'y a pas de faute » si la phrase est correcte.`,
     answer: `Commence par une ligne exactement sous l'une de ces formes :
-**👉 Clique sur « MOT »** (faute → correction : **MOT_CORRIGÉ**)
+**👉 Clique sur « MOT »**   (rien d'autre sur cette ligne : ni correction, ni parenthèse)
 ou
 **👉 Clique sur « Il n'y a pas de faute »**
-Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   },
   glisser: {
     desc: `Exercice « Cliquer / Déposer » : l'élève doit placer chaque étiquette dans la bonne catégorie (les catégories sont en général les dernières lignes du contenu).`,
     answer: `Commence par **👉 Classement :** puis une ligne par catégorie sous forme de liste : - **Catégorie** : étiquette 1, étiquette 2…
-Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   },
   trouver: {
     desc: `Exercice « Trouver / Cliquer sur les mots » : l'élève doit cliquer sur tous les mots de la phrase qui correspondent à la consigne (par ex. tous les noms).`,
     answer: `Commence par **👉 Mots à cliquer :** suivi de la liste des mots dans l'ordre de la phrase (ou « aucun »).
-Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   },
   completer: {
     desc: `Exercice à compléter : l'élève doit écrire ou choisir la bonne forme.`,
     answer: `Commence par **👉 Réponse :** suivie de la ou des bonnes formes en gras.
-Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   },
   autre: {
     desc: `Type d'exercice non reconnu : déduis-le de la consigne.`,
     answer: `Commence par **👉 Réponse :** suivie de la réponse complète en gras.
-Puis une ligne qui commence par **Pourquoi :** et explique la règle en 1 à 2 phrases courtes, appliquée à cette phrase. Rien d'autre (pas d'astuce, pas d'introduction).`
+Puis une ligne qui commence par **Pourquoi :** suivie d'UNE seule phrase très simple (15 mots maximum, mots de tous les jours, pas de jargon inutile).
+Puis une ligne qui commence par **Exemple :** suivie d'une AUTRE phrase courte (pas celle de l'exercice) qui illustre la même règle, avec le mot concerné en gras.
+Rien d'autre : pas d'astuce, pas d'introduction, pas de conclusion.`
   }
 };
 
@@ -154,7 +164,7 @@ async function ask(ex) {
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache2", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache3", CACHE_MAX = 400;
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 

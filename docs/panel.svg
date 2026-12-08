@@ -13,10 +13,11 @@
   <text x="36" y="154" fill="#0f172a" font-size="13.5">Les lettres que j'ai envoyé sont arrivées.</text>
   <rect x="24" y="180" width="372" height="98" rx="12" fill="#f0fdf4" stroke="#bbf7d0"/>
   <path d="M24 192a12 12 0 0 1 12-12h348a12 12 0 0 1 12 12v30H24z" fill="#ecfdf5"/>
-  <text x="36" y="206" fill="#0f172a" font-size="14.5" font-weight="700">👉 Clique sur « envoyé » (→ envoyées)</text>
+  <text x="36" y="206" fill="#0f172a" font-size="14.5" font-weight="700">👉 Clique sur « envoyé »</text>
   <line x1="24" y1="222" x2="396" y2="222" stroke="#bbf7d0"/>
-  <text x="36" y="246" fill="#0f172a" font-size="13"><tspan fill="#16a34a" font-weight="700">Pourquoi :</tspan> avec avoir, le participe s'accorde</text>
-  <text x="36" y="265" fill="#0f172a" font-size="13">avec le COD placé avant (que = les lettres).</text>
+  <text x="36" y="244" fill="#0f172a" font-size="13"><tspan fill="#16a34a" font-weight="700">Pourquoi :</tspan> « que » reprend « lettres » → envoyées.</text>
+  <rect x="36" y="252" width="348" height="20" rx="6" fill="#fff" stroke="#bbf7d0"/>
+  <text x="46" y="266" fill="#16a34a" font-size="11.5" font-weight="600">▸ Voir un exemple</text>
   <line x1="10" y1="292" x2="410" y2="292" stroke="#e5e7eb"/>
   <text x="28" y="312" fill="#64748b" font-size="12">🔑 Clé API Groq</text>
   <text x="392" y="312" fill="#2563eb" font-size="12" font-weight="600" text-anchor="end">Obtenir une clé gratuite ↗</text>
