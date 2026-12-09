@@ -685,6 +685,15 @@
     t.dispatchEvent(new MouseEvent("mouseup", { ...o, buttons: 0 }));
     t.dispatchEvent(new MouseEvent("click", { ...o, buttons: 0 }));
   }
+  // Étiquette réellement présente dans la réserve : le site y laisse une copie fantôme (opacité 0,
+  // non cliquable) de chaque étiquette déjà placée.
+  function live(el) {
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.opacity === "0" || cs.pointerEvents === "none" || cs.visibility === "hidden") return false;
+    }
+    return true;
+  }
   const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight + 2000; };
   // Bouton du site par son texte exact (« VALIDER », « SUIVANT », « Il n'y a pas de faute »…).
   function button(re) {
@@ -712,8 +721,13 @@
     if (ex.kind === "glisser") {
       let d; try { d = JSON.parse(entry.text).dragdrop; } catch { return false; }
       // Position des titres de catégories (mesurée avant de déplacer quoi que ce soit).
-      const chips0 = findChips().filter(visible);
-      if (!chips0.length) return false;
+      const chips0 = findChips().filter(visible).filter(live);
+      if (!chips0.length) {                         // tout est déjà placé (essai précédent) : il ne reste qu'à valider
+        const v = button(/^valider$/i);
+        if (!v) return false;
+        await press(v);
+        return true;
+      }
       const poolBottom = Math.max(...chips0.map(c => c.getBoundingClientRect().bottom));
       const vb = button(/^valider$/i);
       const blocks = textBlocks(poolBottom, vb ? vb.getBoundingClientRect().top : poolBottom + 900, [...chips0, ...(vb ? [vb] : [])]);
@@ -746,7 +760,7 @@
         for (const label of c.elements || []) {
           if (!autoOn) return true;
           const top = rectOf(zones[c.nom].title).top;
-          const chip = findChips().filter(visible).find(ch => {
+          const chip = findChips().filter(visible).filter(live).find(ch => {
             const kids = [...ch.children];
             const vis = kids.find(k => k.getBoundingClientRect().width > 0 && !/<\/?[a-z]/i.test(k.textContent)) || kids[0];
             return nk(textOf(vis)) === nk(label) && ch.getBoundingClientRect().bottom <= top + 2;
@@ -761,7 +775,7 @@
       }
       // Une étiquette est restée dans la réserve ? On ne valide pas : on réessaie (puis pause).
       const firstTop = Math.min(...Object.values(zones).map(z => rectOf(z.title).top));
-      if (findChips().filter(visible).some(ch => ch.getBoundingClientRect().bottom <= firstTop + 2)) return false;
+      if (findChips().filter(visible).filter(live).some(ch => ch.getBoundingClientRect().bottom <= firstTop + 2)) return false;
       await human();
       const v = button(/^valider$/i);
       if (!v) return false;
