@@ -291,6 +291,10 @@
     .err[hidden], .key[hidden] { display: none; }
     .err button { margin-left: 6px; border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 7px; padding: 2px 8px; cursor: pointer; }
     .empty { color: var(--mut); text-align: center; padding: 18px 8px; }
+    .delay { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mut); }
+    .delay label { flex: 1; }
+    .delay input { width: 64px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); color: var(--fg); font: inherit; text-align: center; }
+    .delay input:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
     .key { padding: 9px 14px 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mut); }
     .key .row { display: flex; gap: 6px; margin-top: 5px; }
     .key input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); color: var(--fg); font: inherit; text-overflow: ellipsis; }
@@ -337,6 +341,10 @@
         <div class="ans" hidden><div class="act"></div><div class="exp"></div></div>
         <div class="err" hidden><span></span><button>Réessayer</button></div>
       </div>
+      <div class="delay" title="Mode auto : temps d'attente avant de répondre à chaque question">
+        <label for="vc-delay">⏱ Attente avant de répondre (mode auto)</label>
+        <input id="vc-delay" type="number" min="0" max="120" step="1" value="0" inputmode="numeric"> s
+      </div>
       <div class="key">
         <div class="top"><span>🔑 Clé API Groq <span class="kmsg"></span></span>
           <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Obtenir une clé gratuite ↗</a></div>
@@ -349,7 +357,7 @@
   const ui = {
     fab: $(".fab"), panel: $(".panel"), header: $("header"), chip: $(".chip"), key: $(".key"), keyInput: $(".key input"),
     keyBtn: $(".key button"), kmsg: $(".kmsg"), empty: $(".empty"), wait: $(".wait"), ans: $(".ans"), act: $(".act"), exp: $(".exp"), err: $(".err"), errMsg: $(".err span"),
-    errBtn: $(".err button"), auto: $(".auto"), autoMsg: $(".automsg")
+    errBtn: $(".err button"), auto: $(".auto"), autoMsg: $(".automsg"), delay: $(".delay input")
   };
 
   // Petits utilitaires DOM : on ne touche au DOM que si la valeur change (pas de re-rendu complet).
@@ -619,7 +627,23 @@
   const NOT_TRAINING = /(test blanc|évaluation|evaluation|certification|examen)/i;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const human = () => sleep(700 + Math.random() * 700);
-  let autoOn = false, autoBusy = false, autoDone = "", autoFails = 0;
+  let autoOn = false, autoBusy = false, autoDone = "", autoFails = 0, autoDelay = 0;
+  const clampDelay = v => Math.max(0, Math.min(120, Math.round(Number(v) || 0)));
+  ui.delay.addEventListener("change", () => {
+    autoDelay = clampDelay(ui.delay.value);
+    ui.delay.value = autoDelay;
+    store?.set({ vcDelay: autoDelay }).catch(() => {});
+  });
+  store?.get("vcDelay").then(v => { autoDelay = clampDelay(v?.vcDelay); ui.delay.value = autoDelay; }).catch(() => {});
+  // Attente réglée par l'utilisateur, avec compte à rebours ; s'arrête si l'auto est coupé ou si la question change.
+  async function countdown(sig) {
+    for (let left = autoDelay; left > 0; left--) {
+      if (!autoOn || current?.ex?.signature !== sig) return false;
+      autoMsg(`Réponse dans ${left} s…`);
+      await sleep(1000);
+    }
+    return autoOn && current?.ex?.signature === sig;
+  }
 
   function autoMsg(t) { setText(ui.autoMsg, t || ""); setHidden(ui.autoMsg, !t || !autoOn); }
   function setAuto(on, save = true) {
@@ -765,6 +789,7 @@
       const ex = current?.ex, entry = ex ? findEntry(ex) : null;
       if (!ex?.consigne || entry?.status !== "ready" || autoDone === ex.signature) return;
       autoDone = ex.signature;
+      if (!(await countdown(ex.signature))) { autoDone = ""; return; }
       autoMsg("Réponse en cours…");
       await human();
       const ok = await autoAnswer(ex, entry);
