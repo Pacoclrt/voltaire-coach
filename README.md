@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-3.3.3-facc15">
+  <img alt="Version" src="https://img.shields.io/badge/version-3.3.4-facc15">
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome-extension-4285F4?logo=googlechrome&logoColor=white">
   <img alt="Groq" src="https://img.shields.io/badge/IA-Groq%20(gratuit)-f55036">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e">

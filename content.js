@@ -690,7 +690,8 @@
   function live(el) {
     for (let e = el; e && e !== document.body; e = e.parentElement) {
       const cs = getComputedStyle(e);
-      if (cs.opacity === "0" || cs.pointerEvents === "none" || cs.visibility === "hidden") return false;
+      // (pas pointer-events : le site met « none » sur ses conteneurs, avec des enfants cliquables)
+      if (cs.opacity === "0" || cs.visibility === "hidden") return false;
     }
     return true;
   }
@@ -723,6 +724,7 @@
       // Position des titres de catégories (mesurée avant de déplacer quoi que ce soit).
       const chips0 = findChips().filter(visible).filter(live);
       if (!chips0.length) {                         // tout est déjà placé (essai précédent) : il ne reste qu'à valider
+        if (!findChips().filter(visible).length) return false; // aucune trace d'étiquette : page pas encore prête
         const v = button(/^valider$/i);
         if (!v) return false;
         await press(v);
