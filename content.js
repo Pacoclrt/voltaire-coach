@@ -660,10 +660,11 @@
   ui.auto.onclick = () => setAuto(!autoOn);
 
   // Clic « comme une souris » sur l'élément réellement visible à cet endroit.
-  function press(el, at) {
+  async function press(el, at) {
     let r = el.getBoundingClientRect();
     if (r.top < 0 || r.bottom > innerHeight) {          // hors écran : on le fait défiler au centre
       el.scrollIntoView({ block: "center" });
+      await sleep(350);                                  // le site annule un clic pendant un défilement
       const r2 = el.getBoundingClientRect();
       if (at) at = [at[0] + r2.left - r.left, at[1] + r2.top - r.top];
       r = r2;
@@ -723,11 +724,23 @@
         const b = blocks.find(b => nk(b.t) === nk(c.nom)) || blocks.find(b => nk(b.t).startsWith(nk(c.nom).slice(0, 10)));
         if (!b) return false;
         b.node.parentElement.scrollIntoView({ block: "center" });
+        await sleep(350);
         const t = rectOf(b.node);
+        host.style.pointerEvents = "none";
         let el = document.elementFromPoint(t.left + 10, t.bottom + 30);
-        while (el && el !== document.body && !(el.getBoundingClientRect().height > 60 && el.getBoundingClientRect().top > t.top)) el = el.parentElement;
-        if (!el || el === document.body) return false;
-        zones[c.nom] = { el, title: b.node };
+        host.style.pointerEvents = "";
+        // Le cadre de dépôt (bordure pointillée) — pas une étiquette déjà posée dedans.
+        const chipsNow = findChips();
+        let zone = null, big = null;
+        for (let e = el; e && e !== document.body; e = e.parentElement) {
+          const r = e.getBoundingClientRect();
+          if (r.top < t.top || chipsNow.some(ch => ch === e || ch.contains(e))) continue;
+          if (getComputedStyle(e).borderStyle.includes("dashed")) { zone = e; break; }
+          if (!big && r.height >= 120 && r.width < innerWidth * 0.6) big = e;
+        }
+        zone = zone || big;
+        if (!zone) return false;
+        zones[c.nom] = { el: zone, title: b.node };
       }
       for (const c of d.categories || []) {
         for (const label of c.elements || []) {
@@ -739,10 +752,10 @@
             return nk(textOf(vis)) === nk(label) && ch.getBoundingClientRect().bottom <= top + 2;
           });
           if (!chip) continue; // déjà placée
-          press(chip);
+          await press(chip);
           await sleep(350 + Math.random() * 300);
           const z = zones[c.nom].el.getBoundingClientRect();
-          press(zones[c.nom].el, [z.left + 24, z.bottom - 10]); // coin bas-gauche du cadre : toujours une place libre
+          await press(zones[c.nom].el, [z.left + 24, z.bottom - 10]); // coin bas-gauche du cadre : toujours une place libre
           await sleep(450 + Math.random() * 350);
         }
       }
@@ -752,7 +765,7 @@
       await human();
       const v = button(/^valider$/i);
       if (!v) return false;
-      press(v);
+      await press(v);
       return true;
     }
     if (ex.kind === "faute" || ex.kind === "trouver") {
@@ -760,7 +773,7 @@
       if (/il n.?y a pas de faute|aucune faute/i.test(line) || (/\bcorrecte?\b/i.test(line) && !/«/.test(line))) {
         const b = button(/^(il n['’]y a pas de faute|aucune faute)$/i);
         if (!b) return false;
-        press(b); return true;
+        await press(b); return true;
       }
       const ws = [...line.matchAll(/«\s*([^»]+?)\s*»/g)].map(m => m[1].trim()).filter(Boolean);
       if (!ws.length) return false;
@@ -771,11 +784,11 @@
         if (REVUE.test(document.body.innerText)) break; // le site a déjà validé
         const el = wordEl(w) || wordEl(w.split(/\s+/).sort((a, b) => b.length - a.length)[0]);
         if (!el) return false;
-        press(el);
+        await press(el);
         await sleep(500 + Math.random() * 300);
       }
       const v = button(/^valider$/i);
-      if (v && !REVUE.test(document.body.innerText)) { await sleep(300); press(v); }
+      if (v && !REVUE.test(document.body.innerText)) { await sleep(300); await press(v); }
       return true;
     }
     return false;
@@ -791,7 +804,7 @@
       if (REVUE.test(txt)) {                       // correction affichée → question suivante
         await human();
         const b = button(/^suivant$/i);
-        if (b) { press(b); autoMsg("Question suivante…"); }
+        if (b) { await press(b); autoMsg("Question suivante…"); }
         await sleep(1200);
         return;
       }
@@ -804,7 +817,11 @@
       await human();
       const ok = await autoAnswer(ex, entry);
       if (ok) { autoFails = 0; autoMsg("Réponse envoyée."); }
-      else if (++autoFails >= 2) { autoMsg("Mode auto en pause : je n'arrive pas à répondre seul ici. Réponds à la main puis clique ▶ Auto."); setAuto(false, false); setHidden(ui.autoMsg, false); }
+      else if (++autoFails >= 2) {
+        setAuto(false, false);
+        setText(ui.autoMsg, "Mode auto en pause : je n'arrive pas à répondre seul ici. Réponds à la main puis clique ▶ Auto.");
+        setHidden(ui.autoMsg, false);
+      }
       else { autoDone = ""; autoMsg("Je réessaie…"); }
       await sleep(900);
     } catch { autoMsg("Mode auto : erreur, je réessaie."); }
