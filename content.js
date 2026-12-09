@@ -98,7 +98,7 @@
       r.selectNodeContents(n);
       const b = r.getBoundingClientRect();
       if (!b.width || b.top < top - 1 || b.bottom > bottom + 1) continue;
-      pieces.push({ t: n.textContent, x1: b.left, x2: b.right, y1: b.top, y2: b.bottom });
+      pieces.push({ n, t: n.textContent, x1: b.left, x2: b.right, y1: b.top, y2: b.bottom });
     }
     const blocks = [];
     for (const p of pieces) {
@@ -108,7 +108,7 @@
         (p.y1 - b.y2 >= -2 && p.y1 - b.y2 < lh * 0.35 && Math.abs(p.x1 - b.x1) < 4));                         // ligne suivante d'un titre trop long
       if (bl) { bl.t += (/\s$/.test(bl.t) || /^\s/.test(p.t) ? "" : (Math.abs(bl.last.y1 - p.y1) < lh * 0.6 && p.x1 - bl.last.x2 < 2 ? "" : " ")) + p.t;
         bl.x1 = Math.min(bl.x1, p.x1); bl.x2 = Math.max(bl.x2, p.x2); bl.y2 = Math.max(bl.y2, p.y2); bl.last = p; }
-      else blocks.push({ t: p.t, x1: p.x1, x2: p.x2, y1: p.y1, y2: p.y2, last: p });
+      else blocks.push({ node: p.n, t: p.t, x1: p.x1, x2: p.x2, y1: p.y1, y2: p.y2, last: p });
     }
     return blocks.map(b => ({ ...b, t: clean(b.t) })).filter(b => b.t && !NOISE.test(b.t));
   }
@@ -253,6 +253,10 @@
     .icon { width: 28px; height: 28px; border-radius: 8px; border: none; background: transparent; color: var(--mut); cursor: pointer;
       display: grid; place-items: center; font-size: 15px; }
     .icon:hover { background: var(--bg2); color: var(--fg); }
+    .auto { border: 1px solid var(--line); background: var(--bg2); color: var(--mut); border-radius: 999px; padding: 3px 10px;
+      font: 700 11.5px/1.4 inherit; cursor: pointer; white-space: nowrap; }
+    .auto[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .automsg { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--blue-bg); color: var(--blue); font-size: 12.5px; }
 
     .scroll { overflow: auto; overscroll-behavior: contain; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
 
@@ -323,9 +327,11 @@
       <header>
         <span class="t">💡 Voltaire Coach</span>
         <span class="chip" data-s="idle">En attente</span>
+        <button class="auto" aria-pressed="false" title="Mode auto : répond, valide et passe à la question suivante tout seul">▶ Auto</button>
         <button class="icon x" title="Fermer (Échap)" aria-label="Fermer">✕</button>
       </header>
       <div class="scroll">
+        <div class="automsg" hidden></div>
         <div class="empty" hidden>Ouvre un exercice : la réponse se prépare toute seule.</div>
         <div class="wait" hidden><span class="spin"></span> Analyse de la question…</div>
         <div class="ans" hidden><div class="act"></div><div class="exp"></div></div>
@@ -343,7 +349,7 @@
   const ui = {
     fab: $(".fab"), panel: $(".panel"), header: $("header"), chip: $(".chip"), key: $(".key"), keyInput: $(".key input"),
     keyBtn: $(".key button"), kmsg: $(".kmsg"), empty: $(".empty"), wait: $(".wait"), ans: $(".ans"), act: $(".act"), exp: $(".exp"), err: $(".err"), errMsg: $(".err span"),
-    errBtn: $(".err button")
+    errBtn: $(".err button"), auto: $(".auto"), autoMsg: $(".automsg")
   };
 
   // Petits utilitaires DOM : on ne touche au DOM que si la valeur change (pas de re-rendu complet).
@@ -477,6 +483,7 @@
         if (res?.ok) { entry.status = "ready"; entry.text = res.text; entry.fmt = formatAnswer(res.text, ex); }
         else { entry.status = "error"; entry.error = res?.error || "Pas de réponse."; }
         update();
+        autoTick();
       });
     return entry;
   }
@@ -606,6 +613,170 @@
   ui.keyBtn.onclick = saveKey;
   ui.keyInput.addEventListener("keydown", e => { if (e.key === "Enter") saveKey(); });
 
+
+  // ---------- Mode auto : répond, valide et passe à la suite tout seul ----------
+  // Uniquement sur les exercices d'entraînement (jamais sur une évaluation, un test blanc ou une certification).
+  const NOT_TRAINING = /(test blanc|évaluation|evaluation|certification|examen)/i;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const human = () => sleep(700 + Math.random() * 700);
+  let autoOn = false, autoBusy = false, autoDone = "", autoFails = 0;
+
+  function autoMsg(t) { setText(ui.autoMsg, t || ""); setHidden(ui.autoMsg, !t || !autoOn); }
+  function setAuto(on, save = true) {
+    autoOn = on; autoFails = 0;
+    setAttr(ui.auto, "aria-pressed", String(on));
+    setText(ui.auto, on ? "⏸ Auto" : "▶ Auto");
+    autoMsg(on ? "Mode auto activé." : "");
+    if (save) store?.set({ vcAuto: on }).catch(() => {});
+    if (on) autoTick();
+  }
+  ui.auto.onclick = () => setAuto(!autoOn);
+
+  // Clic « comme une souris » sur l'élément réellement visible à cet endroit.
+  function press(el, at) {
+    let r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) {          // hors écran : on le fait défiler au centre
+      el.scrollIntoView({ block: "center" });
+      const r2 = el.getBoundingClientRect();
+      if (at) at = [at[0] + r2.left - r.left, at[1] + r2.top - r.top];
+      r = r2;
+    }
+    const x = at ? at[0] : r.left + r.width / 2, y = at ? at[1] : r.top + r.height / 2;
+    let t = document.elementFromPoint(x, y);
+    if (!t || t === host || host.contains(t)) t = el;
+    const o = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0, buttons: 1 };
+    const po = { ...o, pointerId: 1, pointerType: "mouse", isPrimary: true };
+    t.dispatchEvent(new PointerEvent("pointerover", po));
+    t.dispatchEvent(new PointerEvent("pointerdown", po));
+    t.dispatchEvent(new MouseEvent("mousedown", o));
+    t.dispatchEvent(new PointerEvent("pointerup", { ...po, buttons: 0 }));
+    t.dispatchEvent(new MouseEvent("mouseup", { ...o, buttons: 0 }));
+    t.dispatchEvent(new MouseEvent("click", { ...o, buttons: 0 }));
+  }
+  const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight + 2000; };
+  // Bouton du site par son texte exact (« VALIDER », « SUIVANT », « Il n'y a pas de faute »…).
+  function button(re) {
+    const all = [...document.body.querySelectorAll("button,[role=button],div")].filter(e => re.test(clean(e.textContent)) && visible(e));
+    return all.find(e => !all.some(o => o !== e && e.contains(o))) || null; // le plus précis
+  }
+  // Mot de la phrase : nœud texte dont le contenu (sans ponctuation) vaut le mot.
+  function wordEl(word) {
+    const want = clean(word).toLowerCase().replace(/[’]/g, "'");
+    const cdp = button(/^coup de pouce$/i), limit = cdp ? cdp.getBoundingClientRect().top : Infinity;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let n, loose = null;
+    while ((n = w.nextNode())) {
+      const t = clean(n.textContent).toLowerCase().replace(/[’]/g, "'");
+      if (!t || !n.parentElement || !visible(n.parentElement)) continue;
+      const top = n.parentElement.getBoundingClientRect().top;
+      if (top > limit) continue;
+      if (t === want || t.replace(/^[«"(]+|[»".,;:!?)…]+$/g, "") === want) return n.parentElement;
+      if (!loose && t.split(" ").length <= 3 && t.split(/[\s'-]/).includes(want)) loose = n.parentElement;
+    }
+    return loose;
+  }
+
+  async function autoAnswer(ex, entry) {
+    if (ex.kind === "glisser") {
+      let d; try { d = JSON.parse(entry.text).dragdrop; } catch { return false; }
+      // Position des titres de catégories (mesurée avant de déplacer quoi que ce soit).
+      const chips0 = findChips().filter(visible);
+      if (!chips0.length) return false;
+      const poolBottom = Math.max(...chips0.map(c => c.getBoundingClientRect().bottom));
+      const vb = button(/^valider$/i);
+      const blocks = textBlocks(poolBottom, vb ? vb.getBoundingClientRect().top : poolBottom + 900, [...chips0, ...(vb ? [vb] : [])]);
+      // Zone de dépôt = le grand cadre juste sous chaque titre (repérée tant qu'elle est vide).
+      const rectOf = n => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); };
+      const zones = {};
+      for (const c of d.categories || []) {
+        const b = blocks.find(b => clean(b.t) === clean(c.nom)) || blocks.find(b => clean(b.t).startsWith(clean(c.nom).slice(0, 12)));
+        if (!b) return false;
+        b.node.parentElement.scrollIntoView({ block: "center" });
+        const t = rectOf(b.node);
+        let el = document.elementFromPoint(t.left + 10, t.bottom + 30);
+        while (el && el !== document.body && !(el.getBoundingClientRect().height > 60 && el.getBoundingClientRect().top > t.top)) el = el.parentElement;
+        if (!el || el === document.body) return false;
+        zones[c.nom] = { el, title: b.node };
+      }
+      for (const c of d.categories || []) {
+        for (const label of c.elements || []) {
+          if (!autoOn) return true;
+          const top = rectOf(zones[c.nom].title).top;
+          const chip = findChips().filter(visible).find(ch => {
+            const kids = [...ch.children];
+            const vis = kids.find(k => k.getBoundingClientRect().width > 0 && !/<\/?[a-z]/i.test(k.textContent)) || kids[0];
+            return textOf(vis) === label && ch.getBoundingClientRect().bottom <= top + 2;
+          });
+          if (!chip) continue; // déjà placée
+          press(chip);
+          await sleep(350 + Math.random() * 300);
+          const z = zones[c.nom].el.getBoundingClientRect();
+          press(zones[c.nom].el, [z.left + z.width / 2, z.bottom - 12]); // bas du cadre : toujours une place libre
+          await sleep(450 + Math.random() * 350);
+        }
+      }
+      await human();
+      const v = button(/^valider$/i);
+      if (!v) return false;
+      press(v);
+      return true;
+    }
+    if (ex.kind === "faute" || ex.kind === "trouver") {
+      const line = entry.text.split("\n").find(l => /clique|👉/i.test(l)) || entry.text.split("\n")[0] || "";
+      if (/il n.?y a pas de faute|aucune faute/i.test(line) || (/\bcorrecte?\b/i.test(line) && !/«/.test(line))) {
+        const b = button(/^(il n['’]y a pas de faute|aucune faute)$/i);
+        if (!b) return false;
+        press(b); return true;
+      }
+      const ws = [...line.matchAll(/«\s*([^»]+?)\s*»/g)].map(m => m[1].trim()).filter(Boolean);
+      if (!ws.length) return false;
+      // Un groupe : un clic sur le mot le plus long suffit. Plusieurs mots séparés : on les clique tous.
+      const group = ex.kind === "trouver" && /un clic suffit/.test(entry.fmt?.action || "");
+      const targets = group ? [ws.slice().sort((a, b) => b.length - a.length)[0]] : ws;
+      for (const w of targets) {
+        if (REVUE.test(document.body.innerText)) break; // le site a déjà validé
+        const el = wordEl(w) || wordEl(w.split(/\s+/).sort((a, b) => b.length - a.length)[0]);
+        if (!el) return false;
+        press(el);
+        await sleep(500 + Math.random() * 300);
+      }
+      const v = button(/^valider$/i);
+      if (v && !REVUE.test(document.body.innerText)) { await sleep(300); press(v); }
+      return true;
+    }
+    return false;
+  }
+
+  async function autoTick() {
+    if (!autoOn || autoBusy || document.hidden) return;
+    if (!/exercice/i.test(location.pathname)) return autoMsg("Mode auto : ouvre un exercice d'entraînement.");
+    const txt = document.body?.innerText || "";
+    if (NOT_TRAINING.test(txt.slice(0, 400))) return autoMsg("Mode auto en pause : désactivé pendant les évaluations et tests.");
+    autoBusy = true;
+    try {
+      if (REVUE.test(txt)) {                       // correction affichée → question suivante
+        await human();
+        const b = button(/^suivant$/i);
+        if (b) { press(b); autoMsg("Question suivante…"); }
+        await sleep(1200);
+        return;
+      }
+      if (visibleLines().some(l => BILAN.test(l))) { autoMsg("Série terminée : clique « Retour au menu » puis « Continuer » pour la suivante."); return; }
+      const ex = current?.ex, entry = ex ? findEntry(ex) : null;
+      if (!ex?.consigne || entry?.status !== "ready" || autoDone === ex.signature) return;
+      autoDone = ex.signature;
+      autoMsg("Réponse en cours…");
+      await human();
+      const ok = await autoAnswer(ex, entry);
+      if (ok) { autoFails = 0; autoMsg("Réponse envoyée."); }
+      else if (++autoFails >= 2) { autoMsg("Mode auto en pause : je n'arrive pas à répondre seul ici. Réponds à la main puis clique ▶ Auto."); setAuto(false, false); setHidden(ui.autoMsg, false); }
+      else { autoDone = ""; autoMsg("Je réessaie…"); }
+      await sleep(900);
+    } catch { autoMsg("Mode auto : erreur, je réessaie."); }
+    finally { autoBusy = false; schedule(); }
+  }
+  store?.get("vcAuto").then(v => setAuto(!!v?.vcAuto, false)).catch(() => {});
+
   // ---------- Détection des nouvelles questions (léger) ----------
   // On attend que la page soit stable, puis on lit le texte pendant un moment creux du navigateur.
   const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1));
@@ -615,13 +786,14 @@
     if (document.hidden) return;
     // Correction affichée (« Revoir l'exercice ») : la question est finie, on garde la réponse
     // au lieu de relancer l'IA sur la page enrichie de la règle.
-    if (lastSig && /exercice/i.test(location.pathname) && REVUE.test(document.body?.innerText || "")) return;
+    if (lastSig && /exercice/i.test(location.pathname) && REVUE.test(document.body?.innerText || "")) return autoTick();
     const ex = extract();
-    if (ex.signature === lastSig) return;
+    if (ex.signature === lastSig) return autoTick();
     lastSig = ex.signature;
     current = { ex };
     prefetch(ex);
     update();
+    autoTick();
   }
   const schedule = () => {
     clearTimeout(timer);
