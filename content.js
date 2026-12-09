@@ -635,9 +635,9 @@
   ui.delay.addEventListener("change", () => {
     autoDelay = clampDelay(ui.delay.value);
     ui.delay.value = autoDelay;
-    store?.set({ vcDelay: autoDelay }).catch(() => {});
+    chrome.storage?.sync?.set({ vcDelay: autoDelay }).catch(() => {}); // sync : survit à une réinstallation
   });
-  store?.get("vcDelay").then(v => { autoDelay = clampDelay(v?.vcDelay); ui.delay.value = autoDelay; }).catch(() => {});
+  chrome.storage?.sync?.get("vcDelay").then(v => { autoDelay = clampDelay(v?.vcDelay); ui.delay.value = autoDelay; }).catch(() => {});
   // Attente réglée par l'utilisateur, avec compte à rebours ; s'arrête si l'auto est coupé ou si la question change.
   async function countdown(sig) {
     for (let left = autoDelay; left > 0; left--) {
@@ -817,6 +817,19 @@
     if (NOT_TRAINING.test(txt.slice(0, 400))) return autoMsg("Mode auto en pause : désactivé pendant les évaluations et tests.");
     autoBusy = true;
     try {
+      if (/(^|\n)\s*règles? acquises?\s*(\n|$)/i.test(txt) && !visibleLines().some(l => BILAN.test(l))) {
+        // fenêtre « +1 Règle acquise » au milieu de la série : le bouton Continuer réellement au premier plan
+        const c = [...document.body.querySelectorAll("button,[role=button]")].find(e => {
+          if (!/^continuer$/i.test(clean(e.textContent))) return false;
+          const r = e.getBoundingClientRect();
+          if (!r.width || r.bottom < 0 || r.top > innerHeight) return false;
+          host.style.pointerEvents = "none";
+          const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          host.style.pointerEvents = "";
+          return t && (e.contains(t) || t.contains(e));
+        });
+        if (c) { await human(); await press(c); autoMsg("Règle acquise ✓ — on continue."); await sleep(1200); return; }
+      }
       if (REVUE.test(txt)) {                       // correction affichée → question suivante
         await human();
         const b = button(/^suivant$/i);
