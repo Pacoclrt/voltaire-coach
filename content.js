@@ -11,7 +11,8 @@
   // Écrans de bilan (fin de série / de niveau) : ce ne sont pas des questions.
   const BILAN = /^(\d+ nouvelles? règles? maîtrisées?|vous avez réussi ce niveau\.?|retour au menu|règles (acquises|en cours d['’]acquisition))$/i;
   const END_EXO = /^(valider|coup de pouce|il n['’]y a pas de faute|aucune faute|je ne sais pas|suivant|continuer)$/i;
-  const REVUE = /(^|\n)\s*revoir l['’]exercice\s*(\n|$)/i;
+  // Question terminée : « Revoir l'exercice » (bonne réponse) ou « Voir la correction » (erreur).
+  const REVUE = /(^|\n)\s*(revoir l['’]exercice|voir la correction)\s*(\n|$)/i;
   const NO_FAULT_BTN = /^(il n['’]y a pas de faute|aucune faute)$/i;
 
   // Le site affiche chaque étiquette glissable en double : on dédoublonne, et on garde la liste des doublons
@@ -626,6 +627,8 @@
   // Uniquement sur les exercices d'entraînement (jamais sur une évaluation, un test blanc ou une certification).
   const NOT_TRAINING = /(test blanc|évaluation|evaluation|certification|examen)/i;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // Clé de comparaison tolérante : sans accents, guillemets, tirets ni espaces.
+  const nk = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "");
   const human = () => sleep(700 + Math.random() * 700);
   let autoOn = false, autoBusy = false, autoDone = "", autoFails = 0, autoDelay = 0;
   const clampDelay = v => Math.max(0, Math.min(120, Math.round(Number(v) || 0)));
@@ -666,8 +669,12 @@
       r = r2;
     }
     const x = at ? at[0] : r.left + r.width / 2, y = at ? at[1] : r.top + r.height / 2;
+    // Le panneau du coach ne doit jamais intercepter le clic (il peut recouvrir une zone de dépôt).
+    const pe = host.style.pointerEvents;
+    host.style.pointerEvents = "none";
     let t = document.elementFromPoint(x, y);
-    if (!t || t === host || host.contains(t)) t = el;
+    host.style.pointerEvents = pe;
+    if (!t || t === host || !el.contains(t) && !t.contains(el) && at == null) t = el;
     const o = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0, buttons: 1 };
     const po = { ...o, pointerId: 1, pointerType: "mouse", isPrimary: true };
     t.dispatchEvent(new PointerEvent("pointerover", po));
@@ -713,7 +720,7 @@
       const rectOf = n => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); };
       const zones = {};
       for (const c of d.categories || []) {
-        const b = blocks.find(b => clean(b.t) === clean(c.nom)) || blocks.find(b => clean(b.t).startsWith(clean(c.nom).slice(0, 12)));
+        const b = blocks.find(b => nk(b.t) === nk(c.nom)) || blocks.find(b => nk(b.t).startsWith(nk(c.nom).slice(0, 10)));
         if (!b) return false;
         b.node.parentElement.scrollIntoView({ block: "center" });
         const t = rectOf(b.node);
@@ -729,16 +736,19 @@
           const chip = findChips().filter(visible).find(ch => {
             const kids = [...ch.children];
             const vis = kids.find(k => k.getBoundingClientRect().width > 0 && !/<\/?[a-z]/i.test(k.textContent)) || kids[0];
-            return textOf(vis) === label && ch.getBoundingClientRect().bottom <= top + 2;
+            return nk(textOf(vis)) === nk(label) && ch.getBoundingClientRect().bottom <= top + 2;
           });
           if (!chip) continue; // déjà placée
           press(chip);
           await sleep(350 + Math.random() * 300);
           const z = zones[c.nom].el.getBoundingClientRect();
-          press(zones[c.nom].el, [z.left + z.width / 2, z.bottom - 12]); // bas du cadre : toujours une place libre
+          press(zones[c.nom].el, [z.left + 24, z.bottom - 10]); // coin bas-gauche du cadre : toujours une place libre
           await sleep(450 + Math.random() * 350);
         }
       }
+      // Une étiquette est restée dans la réserve ? On ne valide pas : on réessaie (puis pause).
+      const firstTop = Math.min(...Object.values(zones).map(z => rectOf(z.title).top));
+      if (findChips().filter(visible).some(ch => ch.getBoundingClientRect().bottom <= firstTop + 2)) return false;
       await human();
       const v = button(/^valider$/i);
       if (!v) return false;

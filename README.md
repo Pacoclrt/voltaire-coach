@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-3.3.0-facc15">
+  <img alt="Version" src="https://img.shields.io/badge/version-3.3.1-facc15">
   <img alt="Chrome" src="https://img.shields.io/badge/Chrome-extension-4285F4?logo=googlechrome&logoColor=white">
   <img alt="Groq" src="https://img.shields.io/badge/IA-Groq%20(gratuit)-f55036">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22c55e">
@@ -94,6 +94,7 @@ La bulle tourne pendant l'analyse, puis affiche un **point vert** quand la répo
 - **v3.1.3** : règle sûre « auxiliaire être / avoir », groupes reliés par « et » (« les draps et les serviettes »), pas de nouvelle requête IA pendant la correction.
 - **v3.2 — Mode ▶ Auto** : bouton dans l'en-tête du menu. Le coach clique la réponse (mot, « Il n'y a pas de faute », étiquettes à classer), valide puis passe à la question suivante. Il s'arrête à la fin de chaque série et ne s'active jamais pendant une évaluation, un test blanc ou une certification.
 - **v3.3 — Temps d'attente réglable** : champ « ⏱ Attente avant de répondre » dans le menu (0 à 120 s, retenu d'une fois sur l'autre). En mode auto, un compte à rebours s'affiche avant chaque réponse.
+- **v3.3.1 — Mode auto fiabilisé** : le panneau ne bloque plus les clics, les étiquettes sont retrouvées même si l'IA ajoute des guillemets, enchaînement aussi après une erreur, et meilleurs COD/COI pour me, te, nous, vous.
 
 ## 🔄 Mettre à jour
 

@@ -247,12 +247,43 @@ const placementOf = data => {
   return m;
 };
 
+// Pronoms me, te, se, nous, vous : COD ou COI selon le verbe. Indices donnés à l'IA (elle s'y trompait).
+const AMBIG_PRON = ["me", "m", "te", "t", "se", "s", "nous", "vous"];
+const DETS = "un une des le la les l du au aux mon ton son ma ta sa mes tes ses notre votre nos vos leur leurs ce cet cette ces".split(" ");
+const AUXS = "a as ai avons avez ont avait avais avaient aurait aurais auront aura est es suis sommes etes sont etait etaient sera".split(" ");
+const COI_VERBS = /^(parl|telephon|plai|plu|conv|ressembl|souri|nui|obe|ment|succed|appart|repond|ecri|dit|dis|dir|donn|envoi|envoy|offr|offert|pret|montr|apport|demand|expliqu|racont|propos|confi|rend|rendu|achet|prepar|serv)/;
+const COD_VERBS = /^(attend|regard|voi|voy|vu|aim|ador|appel|aid|cherch|connai|connu|ecout|invit|rencontr|accompagn|felicit|rassur|inquiet|emmen|amen|accueill|admir|detest|remerci|reveill|comprend|compris|entend|trouv|suiv|suivi|previen|previen|averti|aver|conduis|conduit|chass|bless|soign|rejoin|rejoint|croi|cru|surpren|surpris|interrog|appel)/;
+function pronounHint(label, words) {
+  if (!words || words.length !== 1) return "";
+  const p = norm(words[0].replace(/['’]$/, ""));
+  if (!AMBIG_PRON.includes(p)) return "";
+  // Mots en minuscules AVEC accents (« là » n'est pas « la ») ; norm() seulement pour comparer.
+  const raw = label.toLowerCase().replace(/['’]/g, "' ").split(/[\s\u2010-\u2015-]+/).map(t => t.replace(/^[«"(]+|[»".,;:!?)…]+$/g, "")).filter(Boolean);
+  const toks = raw.map(t => norm(t.replace(/'$/, "")));
+  const i = toks.indexOf(p);
+  if (i < 0) return "";
+  let j = i + 1;
+  if (j < toks.length && AUXS.includes(toks[j])) j++;        // temps composé : on prend le participe
+  const verbRaw = raw[j] || "", verb = toks[j] || "";
+  const after = raw.slice(j + 1, j + 4);
+  const k = after.findIndex(t => DETS.includes(t.replace(/'$/, "")) && t !== "là");
+  if (k >= 0 && k + 1 < after.length + 1 && !after.slice(0, k).some(t => /^(à|a|de|d'|pour|avec|dans|en|sur|chez|par|vers|depuis|pendant|sans)$/.test(t))) {
+    return `le verbe « ${verbRaw} » a déjà un COD (« ${after.slice(k).join(" ").replace(/' /g, "'")} ») : « ${words[0]} » = à + quelqu'un → COI`;
+  }
+  if (COI_VERBS.test(verb) && !COD_VERBS.test(verb)) return `on dit « ${verbRaw} À quelqu'un » : « ${words[0]} » → COI`;
+  if (COD_VERBS.test(verb)) return `on dit « ${verbRaw} quelqu'un » (sans « à ») : « ${words[0]} » → COD`;
+  return `fais le test : remplace « ${words[0]} » par « à quelqu'un » (COI) ou « quelqu'un » (COD) après « ${verb} »`;
+}
+
 function describe(ex) {
   const labels = ex.etiquettes || [], cats = ex.categories || [];
+  const hints = /\bCOD\b/.test(cats.join(" ")) && /\bCOI\b/.test(cats.join(" "))
+    ? labels.map(l => { const h = pronounHint(l, ex.soulignes?.[l]); return h ? `- « ${l} » : ${h}` : ""; }).filter(Boolean) : [];
   return [
     `Consigne : ${ex.consigne}`,
     labels.length ? `Étiquettes à classer (${labels.length}) : ${labels.map(l => `« ${l} »${ex.soulignes?.[l]?.length ? ` (mot souligné : « ${ex.soulignes[l].join(" » « ")} »)` : ""}`).join(", ")}` : `Contenu brut (étiquettes puis catégories) :\n${ex.contenu}`,
     cats.length ? `Catégories (dans l'ordre) : ${cats.map(c => `« ${c} »`).join(", ")}` : "",
+    hints.length ? `Indices de grammaire (fiables) :\n${hints.join("\n")}` : "",
     ex.coupDePouce ? `Rappel de règle affiché par le site :\n${ex.coupDePouce.slice(0, 700)}` : ""
   ].filter(Boolean).join("\n\n");
 }
@@ -469,6 +500,13 @@ ${DD_FORMAT}`, "high");
       return { nom, elements: c?.elements || [] };
     });
   }
+  // Remet aussi le texte EXACT de chaque étiquette (l'IA ajoute parfois des « », des guillemets ou change un tiret) :
+  // indispensable pour que le mode auto retrouve l'étiquette sur la page.
+  if (labels.length) {
+    for (const c of final.categories) {
+      c.elements = (c.elements || []).map(e => labels.find(l => norm(l) === norm(e)) || e);
+    }
+  }
   final.verifie = verified;
   return { ok: true, text: JSON.stringify({ dragdrop: final }) };
 }
@@ -476,9 +514,9 @@ ${DD_FORMAT}`, "high");
 // ---------- Cache persistant des réponses ----------
 // Projet Voltaire repose souvent les mêmes questions : une réponse déjà obtenue revient instantanément
 // (même après un rechargement) et ne consomme pas de quota.
-const CACHE_KEY = "vcCache11", CACHE_MAX = 400;
+const CACHE_KEY = "vcCache12", CACHE_MAX = 400;
 // Les anciens caches peuvent contenir des réponses fausses (ancienne logique) : on les efface.
-chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6", "vcCache7", "vcCache8", "vcCache9", "vcCache10"]).catch(() => {});
+chrome.storage.local.remove(["vcCache", "vcCache2", "vcCache3", "vcCache4", "vcCache5", "vcCache6", "vcCache7", "vcCache8", "vcCache9", "vcCache10", "vcCache11"]).catch(() => {});
 let memCache = null;
 const pending = new Map(); // évite deux requêtes simultanées pour la même question
 
