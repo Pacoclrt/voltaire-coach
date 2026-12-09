@@ -195,6 +195,7 @@ function fixAction(text, mots) {
 async function ask(ex) {
   try {
     if (ex.kind === "glisser") return await askDragDrop(ex);
+    if (ex.kind === "dictee") return await askDictee(ex);
     const text = await complete([{ role: "system", content: SYSTEM }, { role: "user", content: buildUser(ex) }]);
     return { ok: true, text: fixAction(text, ex.mots) };
   } catch (e) {
@@ -559,3 +560,77 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
 });
+
+
+// ---------- Dictée (« Écoutez la phrase et écrivez les mots manquants ») ----------
+// 1) Transcription de l'audio du site par Whisper (Groq), 2) alignement avec la phrase à trous,
+// 3) vérification de l'orthographe en contexte (homophones : c'est tout l'enjeu de l'exercice).
+async function transcribe(url, key) {
+  const audio = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!audio.ok) throw new Error(`Audio introuvable (HTTP ${audio.status})`);
+  const blob = await audio.blob();
+  for (const model of ["whisper-large-v3", "whisper-large-v3-turbo"]) {
+    const fd = new FormData();
+    fd.append("file", blob, "phrase.mp3");
+    fd.append("model", model);
+    fd.append("language", "fr");
+    fd.append("temperature", "0");
+    fd.append("response_format", "json");
+    const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST", headers: { Authorization: `Bearer ${key}` }, body: fd, signal: AbortSignal.timeout(20000)
+    }).catch(() => null);
+    if (r?.status === 401) throw new Error("Clé Groq invalide (HTTP 401)");
+    if (!r?.ok) continue;
+    const j = await r.json().catch(() => null);
+    if (j?.text?.trim()) return j.text.trim();
+  }
+  throw new Error("Transcription de l'audio impossible pour le moment.");
+}
+
+// Mots entendus à la place de chaque « ___ » du modèle.
+function fillBlanks(template, heard) {
+  const P = template.split(/\s+/).filter(Boolean);
+  const T = heard.split(/\s+/).filter(Boolean);
+  const k = w => norm(w).replace(/ /g, "");
+  const out = [];
+  let j = 0;
+  for (let i = 0; i < P.length; i++) {
+    if (P[i] !== "___") {
+      const at = T.findIndex((w, x) => x >= j && x <= j + 2 && k(w) === k(P[i]));
+      if (at >= 0) j = at + 1; else if (j < T.length) j++;
+      continue;
+    }
+    const next = P.slice(i + 1).find(w => w !== "___");
+    let end = next ? T.findIndex((w, x) => x > j && k(w) === k(next)) : T.length;
+    if (end < 0) end = Math.min(j + 1, T.length);
+    out.push(T.slice(j, end).join(" ").replace(/[.,;:!?…]+$/, ""));
+    j = end;
+  }
+  return out;
+}
+
+async function askDictee(ex) {
+  const { groqKey = "" } = await chrome.storage.sync.get("groqKey");
+  if (!groqKey) throw new Error("Question audio : il faut une clé Groq (gratuite) pour transcrire la phrase.");
+  if (!ex.audio) throw new Error("Audio de la question introuvable : actualise la page.");
+  const heard = await transcribe(ex.audio, groqKey);
+  const guess = fillBlanks(ex.contenu, heard);
+  const n = (ex.contenu.match(/___/g) || []).length;
+  let words = guess, why = "";
+  try {
+    const out = await callGroq([
+      { role: "system", content: "Tu es un correcteur expert en orthographe française. Tu réponds UNIQUEMENT en JSON valide." },
+      { role: "user", content: `Phrase à trous (Projet Voltaire, dictée) : « ${ex.contenu} »
+Transcription automatique de l'audio (orthographe pas toujours fiable) : « ${heard} »
+Mots entendus pour les trous (dans l'ordre) : ${JSON.stringify(guess)}
+Donne pour chacun des ${n} trous le ou les mots EXACTEMENT comme ils doivent s'écrire dans cette phrase (accords, homophones, conjugaison), sans rien changer au son entendu.
+Format : {"mots":["..."],"pourquoi":"<une phrase courte, 20 mots max, qui justifie l'orthographe>"}` }
+    ], groqKey, { json: true, effort: "medium" });
+    const j = JSON.parse(out);
+    if (Array.isArray(j.mots) && j.mots.length === n && j.mots.every(m => typeof m === "string" && m.trim())) words = j.mots.map(m => m.trim());
+    why = String(j.pourquoi || "").trim();
+  } catch {}
+  if (words.length !== n || words.some(w => !w)) throw new Error(`Audio compris : « ${heard} », mais je n'arrive pas à placer les mots manquants.`);
+  const text = `👉 Écris ${words.map(w => `« ${w} »`).join(" puis ")}\n**Pourquoi :** ${why || "c'est le mot prononcé dans l'audio."}\nEntendu : « ${heard} »`;
+  return { ok: true, text };
+}

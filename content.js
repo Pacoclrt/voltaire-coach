@@ -33,6 +33,7 @@
   // Détecte le type d'exercice à partir de l'en-tête, de la consigne et des boutons présents.
   function detectKind(type, consigne, lines) {
     const t = `${type} ${consigne}`;
+    if (lines.some(l => /^je ne peux pas [ée]couter$/i.test(l)) || /[ée]coutez|mots? manquants?|dict[ée]e/i.test(t)) return "dictee";
     if (lines.some(l => NO_FAULT_BTN.test(l)) || /faute|erreur|incorrect|fautif/i.test(t)) return "faute";
     if (/d[ée]poser|glisser/i.test(t)) return "glisser";
     if (/trouv|cliqu|rep[ée]r|identifi|s[ée]lectionn|souligne|surligne/i.test(t)) return "trouver";
@@ -146,6 +147,36 @@
     return { head, labels, cats, soulignes };
   }
 
+  // Audio des dictées : le site télécharge un .mp3 par question (repéré au chargement).
+  const audios = [];
+  try {
+    new PerformanceObserver(list => {
+      for (const e of list.getEntries()) if (/\.mp3(\?|$)/i.test(e.name) && !audios.includes(e.name)) audios.push(e.name);
+      if (audios.length > 50) audios.splice(0, audios.length - 50);
+      try { schedule(); } catch {} // (pas encore défini au tout premier appel)
+    }).observe({ type: "resource", buffered: true });
+  } catch {}
+  const audioOwner = new Map(); // url → phrase à trous à laquelle il a servi
+  function dicteeDom() {
+    const inputs = [...document.body.querySelectorAll("input[type=text],input:not([type]),textarea")].filter(visible);
+    if (!inputs.length) return null;
+    let row = inputs[0];
+    for (let k = 0; k < 8 && row; k++) { row = row.parentElement; if (row && clean(row.textContent).split(" ").length >= 2) break; }
+    if (!row) return null;
+    const parts = [];
+    const w = document.createTreeWalker(row, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let n = w.currentNode; n; n = w.nextNode()) {
+      if (n.nodeType === 1 && inputs.includes(n)) parts.push("___");
+      else if (n.nodeType === 3 && clean(n.textContent)) parts.push(clean(n.textContent));
+    }
+    const template = clean(parts.join(" "));
+    if (!template.includes("___")) return null;
+    let audio = audios[audios.length - 1] || "";
+    if (audio && audioOwner.has(audio) && audioOwner.get(audio) !== template) audio = ""; // ancien audio : on attend le nouveau
+    if (audio) audioOwner.set(audio, template);
+    return { template, audio, inputs };
+  }
+
   // On n'agit que sur une vraie question (pas sur l'accueil, la sélection de module, etc.).
   function extract() {
     const lines = visibleLines();
@@ -187,13 +218,15 @@
         if (!etiquettes.length) categories = []; // structure inconnue : l'IA triera à partir du contenu brut
       }
     }
-    const finalContenu = ddContenu || contenu;
+    let audio = "", dictContenu = "";
+    if (kind === "dictee") { const d = dicteeDom(); if (d) { dictContenu = d.template; audio = d.audio; } }
+    const finalContenu = ddContenu || dictContenu || contenu;
 
     return {
       type, consigne, kind, contenu: finalContenu, coupDePouce, etiquettes, categories, soulignes, mots,
-      boutonPasDeFaute: lines.some(l => NO_FAULT_BTN.test(l)),
+      boutonPasDeFaute: lines.some(l => NO_FAULT_BTN.test(l)), audio,
       brut: lines.join("\n").slice(0, 4000),
-      signature: [type, consigne, finalContenu].join("|")
+      signature: [type, consigne, finalContenu, audio].join("|")
     };
   }
 
@@ -475,6 +508,7 @@
     if (!ex.consigne || !ex.contenu) return false;
     if (ex.kind === "glisser") return ex.etiquettes.length >= 2 && ex.categories.length >= 2;
     if (ex.kind === "faute" || ex.kind === "trouver") return ex.mots.length >= 2;
+    if (ex.kind === "dictee") return !!ex.audio && ex.contenu.includes("___");
     return true;
   }
 
@@ -521,7 +555,7 @@
     setHidden(ui.err, noEx || s !== "error");
     if (noEx) return;
 
-    const waitMsg = ex.kind === "glisser" ? " Classement + double vérification…" : " Analyse de la question…";
+    const waitMsg = ex.kind === "glisser" ? " Classement + double vérification…" : ex.kind === "dictee" ? " Écoute de l'audio…" : " Analyse de la question…";
     setText(ui.wait.lastChild, hasKey ? waitMsg : `${waitMsg} (sans clé Groq, jusqu’à ~45 s par passe)`);
 
     if (s === "ready" && ui.ans.dataset.for !== entry.text) {
@@ -784,6 +818,28 @@
       await press(v);
       return true;
     }
+    if (ex.kind === "dictee") {
+      const line = (entry.text.split("\n").find(l => l.includes("👉")) || "");
+      const words = [...line.matchAll(/«\s*([^»]+?)\s*»/g)].map(m => m[1]);
+      const d = dicteeDom();
+      if (!d || !words.length || d.inputs.length !== words.length) return false;
+      const setVal = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      for (let k = 0; k < words.length; k++) {
+        const inp = d.inputs[k];
+        await press(inp);
+        inp.focus();
+        (inp instanceof HTMLTextAreaElement ? Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set : setVal).call(inp, words[k]);
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+        await sleep(300 + Math.random() * 300);
+      }
+      if (d.inputs.some((inp, k) => inp.value !== words[k])) return false;
+      await human();
+      const v = button(/^valider( la réponse)?$/i);
+      if (!v) return false;
+      await press(v);
+      return true;
+    }
     if (ex.kind === "faute" || ex.kind === "trouver") {
       const line = entry.text.split("\n").find(l => /clique|👉/i.test(l)) || entry.text.split("\n")[0] || "";
       if (/il n.?y a pas de faute|aucune faute/i.test(line) || (/\bcorrecte?\b/i.test(line) && !/«/.test(line))) {
@@ -817,8 +873,8 @@
     if (NOT_TRAINING.test(txt.slice(0, 400))) return autoMsg("Mode auto en pause : désactivé pendant les évaluations et tests.");
     autoBusy = true;
     try {
-      if (/(^|\n)\s*règles? acquises?\s*(\n|$)/i.test(txt) && !visibleLines().some(l => BILAN.test(l))) {
-        // fenêtre « +1 Règle acquise » au milieu de la série : le bouton Continuer réellement au premier plan
+      if (/(^|\n)\s*continuer\s*(\n|$)/i.test(txt) && !visibleLines().some(l => BILAN.test(l))) {
+        // fenêtre au milieu de la série (« +1 Règle acquise », « Question cruciale »…) : le Continuer au premier plan
         const c = [...document.body.querySelectorAll("button,[role=button]")].find(e => {
           if (!/^continuer$/i.test(clean(e.textContent))) return false;
           const r = e.getBoundingClientRect();
@@ -828,7 +884,7 @@
           host.style.pointerEvents = "";
           return t && (e.contains(t) || t.contains(e));
         });
-        if (c) { await human(); await press(c); autoMsg("Règle acquise ✓ — on continue."); await sleep(1200); return; }
+        if (c) { await human(); await press(c); autoMsg("Fenêtre fermée — on continue."); await sleep(1200); return; }
       }
       if (REVUE.test(txt)) {                       // correction affichée → question suivante
         await human();
